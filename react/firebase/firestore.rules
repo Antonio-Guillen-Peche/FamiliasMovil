@@ -14,7 +14,6 @@ service cloud.firestore {
       && exists(cta(get(lec(request.auth.uid)).data.de)); }
     function primerAdmin() { return request.auth != null && !iniciado()
       && getAfter(cta(request.auth.uid)).data.id == 'A'; }
-
     match /grupo/datos {
       allow read: if dentro();
       allow create: if primerAdmin();
@@ -94,6 +93,31 @@ service cloud.firestore {
         && request.resource.data.de == request.auth.uid
         && !existsAfter(cta(request.auth.uid));
       allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /godworker/{archivo} {
+      function editorTarifas() {
+        return admin() && request.auth.token.auth_time is int
+          && request.time < timestamp.value(request.auth.token.auth_time * 1000) + duration.value(1, 'h');
+      }
+
+      function complemento() {
+        let nombre = archivo == 'tarifas' ? 'publicadas' : 'tarifas';
+        return /databases/$(database)/documents/godworker/$(nombre);
+      }
+
+      function publicacionValida() {
+        let siguiente = request.resource.data;
+        let limite = archivo == 'tarifas' ? 240000 : 30000;
+        return (archivo == 'tarifas' || archivo == 'publicadas') && editorTarifas()
+          && siguiente.keys().hasOnly(['version', 'txt'])
+          && siguiente.version is int && siguiente.version > 0 && siguiente.version <= 9007199254740991
+          && siguiente.txt is string && siguiente.txt.size() > 0 && siguiente.txt.size() <= limite
+          && existsAfter(complemento()) && getAfter(complemento()).data.version == siguiente.version;
+      }
+
+      allow get: if archivo == 'publicadas' || (archivo == 'tarifas' && editorTarifas());
+      allow create: if publicacionValida() && !exists(complemento());
+      allow update: if publicacionValida() && request.resource.data.version == resource.data.version + 1;
     }
   }
 }
