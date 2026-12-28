@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { normalizar } from '../biblioteca/Orden';
-import { Visor } from '../biblioteca/Visor';
+import { IconoTema, Visor } from '../biblioteca/Visor';
 import {
   album, alfabeto, cargarBiblioteca, cerrarSesion, claveDeCubierta, entrarConFamilias,
   estadoBiblioteca, guardarLibro, iniciarBiblioteca, leerCubierta, leerPdf, suscribir,
@@ -9,6 +9,7 @@ import {
 import marca from './godworker.svg';
 import bizum from './bizum.svg';
 import foto from './mesa-de-lectura.webp';
+import { guardarTema, temaInicial } from './tema';
 import './libros.css';
 
 const tiempoParaDios = 'https://antonio-guillen-peche.github.io/esencial-web/';
@@ -33,7 +34,7 @@ function AccesoFamilias({ id, entrando, children, secundario }) {
   );
 }
 
-function Cabecera({ sesion, salir }) {
+function Cabecera({ sesion, salir, noche, cambiarTema }) {
   return (
     <header className="cabecera">
       <div className="ancho cabecera-interior">
@@ -45,6 +46,10 @@ function Cabecera({ sesion, salir }) {
           <a href="#catalogo">Catálogo</a>
           <a href="#apoyar">Apoyar</a>
           {sesion && <button className="salir" type="button" onClick={salir}>Salir</button>}
+          <button type="button" className="tema-web" aria-label="Modo noche" aria-pressed={noche}
+            title={noche ? 'Volver al modo normal' : 'Activar modo noche'} onClick={cambiarTema}>
+            <IconoTema noche={noche} />
+          </button>
         </nav>
       </div>
     </header>
@@ -62,7 +67,7 @@ function Portada({ sesion, entrando, oculta }) {
           {!sesion && <AccesoFamilias id="entrar" entrando={entrando} secundario>Entrar con Familias</AccesoFamilias>}
         </div>
       </div>
-      <img className="foto-portada" src={foto} alt="" width="1350" height="900" fetchPriority="high" />
+      <img className="foto-portada" src={foto} alt="" width="1440" height="720" fetchPriority="high" />
     </section>
   );
 }
@@ -197,7 +202,7 @@ function Catalogo({ libros, fase, oculto }) {
   );
 }
 
-function Ficha({ libro, sesion, entrando }) {
+function Ficha({ libro, sesion, entrando, noche, cambiarTema }) {
   const seccion = useRef(null);
   const titulo = useRef(null);
   const [descargando, descargar] = useState('');
@@ -248,7 +253,8 @@ function Ficha({ libro, sesion, entrando }) {
           {sesion && aviso && <p className="aviso" id="ficha-aviso" role="status">{aviso}</p>}
         </div>
       </div>
-      {sesion && tienePdf && leyendo && <Visor titulo={libro.titulo} recursos="../biblioteca/admin/" permitirPantallaCompleta permitirModoNoche
+      {sesion && tienePdf && leyendo && <Visor titulo={libro.titulo} recursos="../biblioteca/admin/"
+        permitirPantallaCompleta noche={noche} cambiarTema={cambiarTema}
         obtener={(signal) => leerPdf(libro, signal)} cerrar={() => abrirVisor(false)} />}
     </section>
   );
@@ -262,7 +268,7 @@ function Apoyo({ numero }) {
       await navigator.clipboard.writeText(numero);
       avisar('Número copiado.');
     } catch {
-      avisar('Puedes seleccionar el número y copiarlo.');
+      avisar('Copia el número manualmente.');
     }
   }
 
@@ -273,13 +279,15 @@ function Apoyo({ numero }) {
         <p>Tu aportación voluntaria ayuda a mantener la colección y a seguir publicando.</p>
       </div>
       <div className="apoyo-acciones">
-        <img src={bizum} width="76" height="23" alt="Bizum" />
+        <div className="apoyo-logo"><img src={bizum} width="76" height="23" alt="Bizum" /></div>
         {movil
-          ? <div id="bizum-directo">
-              <span id="movil-bizum">{movil}</span>
-              {navigator.clipboard?.writeText && <Boton secundario onClick={copiar}>Copiar número</Boton>}
-              {aviso && <p id="aviso-bizum" role="status">{aviso}</p>}
-            </div>
+          ? <>
+              <div id="bizum-directo">
+                <span id="movil-bizum">{movil}</span>
+                {navigator.clipboard?.writeText && <Boton secundario onClick={copiar}>Copiar número</Boton>}
+              </div>
+              <div className="apoyo-estado"><p id="aviso-bizum" role="status">{aviso}</p></div>
+            </>
           : <Boton href={tiempoParaDios + '#apoyar'} secundario>Cómo aportar</Boton>}
       </div>
     </section>
@@ -295,6 +303,8 @@ function WebBiblioteca() {
   const { libros, origen, fase, sesion, entrando, aviso, bizum: numero } =
     useSyncExternalStore(suscribir, estadoBiblioteca);
   const [ruta, navegar] = useState(obraEnLaRuta);
+  const [tema, cambiar] = useState(temaInicial);
+  const noche = tema === 'noche';
   const libro = libros.find((obra) => obra.id === ruta);
   const estabaEnFicha = useRef(false);
 
@@ -321,17 +331,24 @@ function WebBiblioteca() {
     requestAnimationFrame(() => document.getElementById(libro ? 'entrar-desde-ficha' : 'entrar')?.focus({ preventScroll: true }));
   }
 
+  function cambiarTema() {
+    const siguiente = noche ? 'normal' : 'noche';
+    guardarTema(siguiente);
+    cambiar(siguiente);
+  }
+
   const mensaje = aviso || (ruta && origen && !libro ? 'Este libro ya no está en la colección.' : '');
 
   return (
     <>
       <a className="saltar" href="#contenido">Ir al contenido</a>
-      <Cabecera sesion={sesion} salir={salir} />
+      <Cabecera sesion={sesion} salir={salir} noche={noche} cambiarTema={cambiarTema} />
       <main id="contenido" className="ancho">
         <Portada sesion={sesion} entrando={entrando} oculta={Boolean(libro)} />
         {mensaje && <p className="aviso" role="status">{mensaje}</p>}
         <Catalogo libros={libros} fase={fase} oculto={Boolean(libro)} />
-        {libro && <Ficha key={libro.id} libro={libro} sesion={sesion} entrando={entrando} />}
+        {libro && <Ficha key={libro.id} libro={libro} sesion={sesion} entrando={entrando}
+          noche={noche} cambiarTema={cambiarTema} />}
         <Apoyo key={numero} numero={numero} />
       </main>
       <footer className="pie">

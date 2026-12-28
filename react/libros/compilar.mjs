@@ -17,16 +17,40 @@ await build({
 
 // Reutiliza el acceso que ya compila Familias en el mismo dominio.
 const acceso = await readFile(new URL('../biblioteca.html', import.meta.url), 'utf8');
+const temaAcceso = `<style>
+  .entrada > .instalar { display: none !important; }
+  html[data-tema-biblioteca="noche"] {
+    color-scheme: dark;
+    --paper: #181617;
+    --card: #231f22;
+    --ink: #f5f0ed;
+    --ink2: #dfd7dd;
+    --soft: #c6bec4;
+    --line: #453b42;
+    --line2: #30282e;
+    --red: #f197a4;
+    --red-bg: #403039;
+    --gold: #a9a0a9;
+    --dorado: #f0e9e5;
+    --frente: #251e21;
+    background: var(--paper);
+  }
+  html[data-tema-biblioteca="noche"] body[data-view="carga"] { background: var(--paper); }
+</style>
+<script type="module" src="./tema.js"></script>`;
 const entradaWeb = acceso
   .replace(/^[ \t]*<(?:meta name="(?:apple-)?mobile-web-app-[^"]+"|link rel="(?:manifest|apple-touch-icon|apple-touch-startup-image)")[^>]*>\r?\n/gm, '')
   .replace(/(name="viewport"\s+content=")[^"]+/, '$1width=device-width, initial-scale=1')
   .replaceAll('./assets/', '../react/assets/')
   .replace('<title>Entrar en la Biblioteca</title>', '<title>Acceso · Biblioteca Godworker</title>')
-  .replace('</head>', '<style>.entrada > .instalar{display:none!important}</style>\n</head>');
+  .replace('</head>', temaAcceso + '\n</head>');
 if (!entradaWeb.includes('src="../react/assets/main-') || entradaWeb.includes('rel="manifest"')) {
   throw new Error('Revisa la plantilla de acceso de Familias.');
 }
-await writeFile(new URL('../../libros/biblioteca.html', import.meta.url), entradaWeb, 'utf8');
+await Promise.all([
+  writeFile(new URL('../../libros/biblioteca.html', import.meta.url), entradaWeb, 'utf8'),
+  copyFile(new URL('./tema.js', import.meta.url), new URL('../../libros/tema.js', import.meta.url)),
+]);
 
 // El panel desplegado conserva su interfaz compilada. Integra en su
 // transacción la misma publicación que usa el módulo de Biblioteca.
