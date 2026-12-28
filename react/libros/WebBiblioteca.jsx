@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { normalizar } from '../biblioteca/Orden';
+import { normalizar, porTemas } from '../biblioteca/Orden';
 import { IconoTema, Visor } from '../biblioteca/Visor';
 import {
   album, alfabeto, cargarBiblioteca, cerrarSesion, claveDeCubierta, entrarConFamilias,
@@ -8,12 +8,19 @@ import {
 } from './libros';
 import marca from './godworker.svg';
 import bizum from './bizum.svg';
-import foto from './mesa-de-lectura.webp';
 import { guardarTema, temaInicial } from './tema';
 import './libros.css';
 
 const tiempoParaDios = 'https://antonio-guillen-peche.github.io/esencial-web/';
 const sinTema = 'Sin clasificar';
+const temasDePortada = ['la pregunta', 'conocer la fe', 'empezar a rezar'];
+const ilustraciones = import.meta.glob('./ilustraciones/*.webp', { eager: true, query: '?url', import: 'default' });
+
+const coleccionHref = (clave) => '#coleccion=' + encodeURIComponent(clave);
+const libroHref = (id, coleccion) => '#libro=' + encodeURIComponent(id) +
+  (coleccion ? '&coleccion=' + encodeURIComponent(coleccion) : '');
+const numeroDeLibros = (total) => total === 1 ? '1 libro' : total + ' libros';
+const filtrosIniciales = { texto: '', tema: '', orden: 'recientes' };
 
 function Boton({ href, secundario, children, className = '', ...atributos }) {
   const clases = ['boton', secundario && 'secundario', className].filter(Boolean).join(' ');
@@ -34,7 +41,7 @@ function AccesoFamilias({ id, entrando, children, secundario }) {
   );
 }
 
-function Cabecera({ sesion, salir, noche, cambiarTema }) {
+function Cabecera({ sesion, entrando, salir, noche, cambiarTema }) {
   const [menuAbierto, abrirMenu] = useState(false);
   const controles = useRef(null);
   const menu = useRef(null);
@@ -79,18 +86,19 @@ function Cabecera({ sesion, salir, noche, cambiarTema }) {
         <div className="cabecera-controles" ref={controles} onBlur={(evento) => {
           if (!evento.currentTarget.contains(evento.relatedTarget)) abrirMenu(false);
         }}>
-          <button type="button" ref={menu} className="menu-movil" aria-expanded={menuAbierto}
+          <button id="abrir-menu-biblioteca" type="button" ref={menu} className="menu-movil" aria-expanded={menuAbierto}
             aria-controls="navegacion-principal" onClick={() => abrirMenu((abierto) => !abierto)}>
             <span className="menu-icono" aria-hidden="true" />
             Menú
           </button>
           <nav id="navegacion-principal" className={menuAbierto ? 'navegacion abierta' : 'navegacion'} aria-label="Principal">
             <a href="#catalogo" onClick={() => abrirMenu(false)}>Catálogo</a>
-            <a href="#apoyar" className="nav-apoyo" onClick={() => abrirMenu(false)}>Apoyar</a>
-            {sesion && <button className="salir" type="button" onClick={() => {
+            <a href="#colecciones" onClick={() => abrirMenu(false)}>Colecciones</a>
+            <a href="#apoyar" onClick={() => abrirMenu(false)}>Apoyar</a>
+            {sesion ? <button className="salir" type="button" onClick={() => {
               abrirMenu(false);
               salir();
-            }}>Salir</button>}
+            }}>Salir</button> : <AccesoFamilias id="entrar" entrando={entrando}>Entrar con Familias</AccesoFamilias>}
           </nav>
           <button type="button" className="tema-web" aria-label="Modo noche" aria-pressed={noche}
             title={noche ? 'Volver al modo normal' : 'Activar modo noche'} onClick={cambiarTema}>
@@ -99,22 +107,6 @@ function Cabecera({ sesion, salir, noche, cambiarTema }) {
         </div>
       </div>
     </header>
-  );
-}
-
-function Portada({ sesion, entrando, oculta }) {
-  return (
-    <section className="entrada" id="portada" aria-labelledby="titulo" hidden={oculta}>
-      <div className="presentacion">
-        <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
-        <p className="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
-        <div className="entrada-acciones">
-          <Boton href="#catalogo">Ver catálogo<span className="flecha" aria-hidden="true">↓</span></Boton>
-          {!sesion && <AccesoFamilias id="entrar" entrando={entrando} secundario>Entrar con Familias</AccesoFamilias>}
-        </div>
-      </div>
-      <img className="foto-portada" src={foto} alt="" width="1440" height="720" fetchPriority="high" />
-    </section>
   );
 }
 
@@ -163,16 +155,15 @@ function Cubierta({ libro, inmediata = false, ...atributos }) {
   );
 }
 
-function Tarjeta({ libro }) {
-  const titulo = 'titulo-' + libro.id;
+function Tarjeta({ libro, coleccion }) {
   return (
     <article className="libro">
-      <a className="libro-enlace" href={'#libro=' + encodeURIComponent(libro.id)} aria-labelledby={titulo}>
+      <a className="libro-enlace" href={libroHref(libro.id, coleccion)} aria-label={libro.titulo}>
         <Cubierta libro={libro} />
         <div className="libro-datos">
-          <h3 id={titulo}>{libro.titulo}</h3>
+          <h3>{libro.titulo}</h3>
           <div className="libro-metadatos">
-            {libro.tema !== sinTema && <p className="libro-tema">{libro.tema}</p>}
+            {!coleccion && libro.tema !== sinTema && <p className="libro-tema">{libro.tema}</p>}
             {!!libro.formatos.length && <p className="libro-formatos">{libro.formatos.join(' · ')}</p>}
           </div>
         </div>
@@ -181,76 +172,223 @@ function Tarjeta({ libro }) {
   );
 }
 
-function Filtros({ temas, filtros, cambiar, buscar }) {
+function Busqueda({ texto, cambiar, buscar, coleccion = false }) {
+  const etiqueta = coleccion ? 'Buscar en la colección' : 'Buscar libros';
   return (
-    <div className="filtros">
-      <label className="busqueda">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-          strokeWidth="1.7" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8" />
-          <path d="m16 16 5 5" strokeLinecap="round" />
-        </svg>
-        <input ref={buscar} id="buscar" type="search" aria-label="Buscar libros"
-          placeholder="Buscar por título o tema" autoComplete="off" value={filtros.texto}
-          onChange={(e) => cambiar({ ...filtros, texto: e.target.value })} />
-      </label>
-      <div className="filtro-lista">
-        <select id="tema" aria-label="Tema" value={filtros.tema}
-          onChange={(e) => cambiar({ ...filtros, tema: e.target.value })}>
-          <option value="">Todos los temas</option>
-          {temas.map((tema) => <option key={tema}>{tema}</option>)}
-        </select>
+    <label className="busqueda">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+        strokeWidth="1.7" aria-hidden="true">
+        <circle cx="10.8" cy="10.8" r="6.8" />
+        <path d="m16 16 5 5" strokeLinecap="round" />
+      </svg>
+      <input ref={buscar} id={coleccion ? 'buscar-coleccion' : 'buscar'} type="search" aria-label={etiqueta}
+        placeholder={etiqueta} autoComplete="off" value={texto} onChange={(e) => cambiar(e.target.value)} />
+    </label>
+  );
+}
+
+function OrdenLibros({ orden, cambiar, coleccion = false }) {
+  return (
+    <div className="filtro-lista">
+      <select id={coleccion ? 'orden-coleccion' : 'orden'} aria-label="Ordenar libros" value={orden}
+        onChange={(e) => cambiar(e.target.value)}>
+        <option value="recientes">Más recientes</option>
+        <option value="alfabetico">Título de A a Z</option>
+      </select>
+    </div>
+  );
+}
+
+function librosFiltrados(libros, filtros) {
+  const palabras = normalizar(filtros.texto).split(' ').filter(Boolean);
+  const visibles = libros.filter((libro) =>
+    (!filtros.tema || normalizar(libro.tema) === filtros.tema) &&
+    palabras.every((palabra) => libro.busqueda.includes(palabra)));
+  return filtros.orden === 'alfabetico' ? visibles.sort((a, b) => alfabeto.compare(a.titulo, b.titulo)) : visibles;
+}
+
+function EstadoCatalogo({ fase, vacio }) {
+  if (fase === 'lista' && !vacio) return null;
+  const texto = fase === 'error' ? 'Ahora mismo no podemos mostrar el catálogo.' :
+    fase === 'lista' ? vacio : 'Cargando los libros…';
+  return (
+    <div className="vacio">
+      <p role="status">{texto}</p>
+      {fase === 'error' && <button className="enlace" type="button" onClick={cargarBiblioteca}>Reintentar</button>}
+    </div>
+  );
+}
+
+function Estanteria({ libros, coleccion }) {
+  return (
+    <div className="estanteria">
+      {libros.map((libro) => <Tarjeta key={libro.id} libro={libro} coleccion={coleccion} />)}
+    </div>
+  );
+}
+
+function Catalogo({ libros, fase, colecciones, filtros, cambiar, buscar }) {
+  const tema = colecciones.some((coleccion) => coleccion.clave === filtros.tema) ? filtros.tema : '';
+  const visibles = librosFiltrados(libros, { ...filtros, tema });
+  const mensaje = libros.length ? 'No hay libros que coincidan con esos filtros.' : 'Todavía no hay libros publicados.';
+
+  return (
+    <section id="catalogo" className="catalogo" aria-labelledby="titulo-catalogo">
+      <div className="cabecera-catalogo">
+        <div>
+          <h2 id="titulo-catalogo" tabIndex={-1}>El catálogo</h2>
+          <p id="recuento" className="recuento" role="status">{fase === 'lista' && numeroDeLibros(visibles.length)}</p>
+        </div>
+        {!!libros.length && <div className="filtros">
+          <div className="filtro-lista">
+            <select id="tema" aria-label="Tema" value={tema}
+              onChange={(e) => cambiar({ ...filtros, tema: e.target.value })}>
+              <option value="">Todos los temas</option>
+              {colecciones.map(({ clave, nombre }) => <option key={clave} value={clave}>{nombre}</option>)}
+            </select>
+          </div>
+          <OrdenLibros orden={filtros.orden} cambiar={(orden) => cambiar({ ...filtros, orden })} />
+        </div>}
       </div>
-      <div className="filtro-lista">
-        <select id="orden" aria-label="Ordenar libros" value={filtros.orden}
-          onChange={(e) => cambiar({ ...filtros, orden: e.target.value })}>
-          <option value="recientes">Más recientes</option>
-          <option value="alfabetico">Título de A a Z</option>
-        </select>
+      <EstadoCatalogo fase={fase} vacio={visibles.length ? '' : mensaje} />
+      {!!(tema || filtros.texto.trim()) && <button className="enlace" type="button" onClick={() => {
+        cambiar({ ...filtros, texto: '', tema: '' });
+        buscar.current?.focus();
+      }}>Quitar filtros</button>}
+      <Estanteria libros={visibles} />
+    </section>
+  );
+}
+
+function ArteColeccion({ coleccion, cabecera = false }) {
+  const archivo = coleccion.clave.replaceAll(' ', '-');
+  const src = ilustraciones[`./ilustraciones/${archivo}.webp`];
+  const portada = !src && coleccion.obras.find((obra) => obra.portada);
+  if (!src && !portada && cabecera) return null;
+
+  return (
+    <div className="coleccion-ilustracion" aria-hidden="true">
+      {src ? <img src={src} width="720" height="720" loading={cabecera ? 'eager' : 'lazy'} decoding="async" alt="" /> :
+        portada && <Cubierta libro={portada} />}
+    </div>
+  );
+}
+
+function TarjetasColeccion({ colecciones }) {
+  return (
+    <div className="colecciones-rejilla">
+      {colecciones.map((coleccion) => (
+        <article className="tarjeta-coleccion" key={coleccion.clave}>
+          <a href={coleccionHref(coleccion.clave)}>
+            <ArteColeccion coleccion={coleccion} />
+            <div className="tarjeta-coleccion-texto">
+              <div>
+                <h3>{coleccion.nombre}</h3>
+                <p>{numeroDeLibros(coleccion.obras.length)}</p>
+              </div>
+              <span aria-hidden="true">→</span>
+            </div>
+          </a>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function Destacado({ libro }) {
+  return (
+    <aside className="destacado" aria-labelledby="titulo-destacado">
+      <h2 id="titulo-destacado">Lectura destacada</h2>
+      <Cubierta libro={libro} inmediata />
+      <div className="destacado-texto">
+        <p>{[libro.tema !== sinTema ? libro.tema : '', libro.formatos.join(' · ')].filter(Boolean).join(' · ')}</p>
+        <h3>{libro.titulo}</h3>
+        <Boton href={libroHref(libro.id)} aria-label={'Ver ficha de ' + libro.titulo}>
+          Ver ficha <span aria-hidden="true">→</span>
+        </Boton>
+      </div>
+    </aside>
+  );
+}
+
+function Inicio({ libros, fase, colecciones, oculto }) {
+  const [filtros, cambiar] = useState(filtrosIniciales);
+  const buscar = useRef(null);
+  const buscando = Boolean(filtros.texto.trim());
+  const destacado = !buscando && (libros.find((libro) => libro.portada) ?? libros[0]);
+  const sugeridas = [...colecciones].sort((a, b) => {
+    const primero = temasDePortada.indexOf(a.clave);
+    const segundo = temasDePortada.indexOf(b.clave);
+    return (primero < 0 ? temasDePortada.length : primero) - (segundo < 0 ? temasDePortada.length : segundo);
+  }).slice(0, 3);
+
+  return (
+    <div hidden={oculto}>
+      <section className="entrada" id="portada" aria-labelledby="titulo">
+        <div>
+          <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
+          <p className="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
+        </div>
+        {Boolean(libros.length) && <Busqueda texto={filtros.texto} buscar={buscar}
+          cambiar={(texto) => cambiar({ ...filtros, texto })} />}
+      </section>
+      <div className={destacado ? 'escaparate con-destacado' : 'escaparate'}>
+        {!buscando && sugeridas.length > 0 && <section className="colecciones-portada" aria-labelledby="titulo-colecciones-portada">
+          <div className="cabecera-colecciones">
+            <h2 id="titulo-colecciones-portada">Colecciones</h2>
+            <a className="ver-colecciones" href="#colecciones" aria-label="Ver todas las colecciones">
+              {colecciones.length > 3 ? 'Ver las ' + colecciones.length : 'Ver todas'} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <TarjetasColeccion colecciones={sugeridas} />
+        </section>}
+        {destacado && <Destacado libro={destacado} />}
+        <Catalogo libros={libros} fase={fase} colecciones={colecciones} filtros={filtros} cambiar={cambiar} buscar={buscar} />
       </div>
     </div>
   );
 }
 
-function Catalogo({ libros, fase, oculto }) {
-  const [filtros, cambiar] = useState({ texto: '', tema: '', orden: 'recientes' });
-  const buscar = useRef(null);
-  const temas = useMemo(() => [...new Set(libros.map((libro) => libro.tema))].sort(alfabeto.compare), [libros]);
-  const tema = temas.includes(filtros.tema) ? filtros.tema : '';
-  const terminos = normalizar(filtros.texto).split(' ').filter(Boolean);
-  const visibles = libros.filter((libro) =>
-    (!tema || libro.tema === tema) && terminos.every((palabra) => libro.busqueda.includes(palabra)));
-  if (filtros.orden === 'alfabetico') visibles.sort((a, b) => alfabeto.compare(a.titulo, b.titulo));
-  const sinResultados = fase === 'lista' && !visibles.length;
-  const mensajes = {
-    cargando: 'Cargando los libros…',
-    error: 'Ahora mismo no podemos mostrar el catálogo.',
-    lista: libros.length ? 'No hay libros que coincidan con esos filtros.' : 'Todavía no hay libros publicados.',
-  };
-
+function DirectorioColecciones({ colecciones, fase }) {
   return (
-    <section id="catalogo" className="catalogo" aria-labelledby="titulo-catalogo" hidden={oculto}>
-      <div className="cabecera-catalogo">
-        <div>
-          <h2 id="titulo-catalogo">El catálogo</h2>
-          <p id="recuento" role="status">{fase === 'lista' && (visibles.length === 1 ? '1 libro' : visibles.length + ' libros')}</p>
-        </div>
-        {!!libros.length && <Filtros temas={temas} filtros={{ ...filtros, tema }} cambiar={cambiar} buscar={buscar} />}
-      </div>
-      {(fase !== 'lista' || sinResultados) && <p className="vacio" id="vacio" role="status">{mensajes[fase]}</p>}
-      {fase === 'error' && <button className="enlace" type="button" onClick={cargarBiblioteca}>Reintentar</button>}
-      {!!(tema || terminos.length) && <button className="enlace" type="button" onClick={() => {
-        cambiar({ ...filtros, texto: '', tema: '' });
-        buscar.current?.focus();
-      }}>Quitar filtros</button>}
-      <div className="estanteria" id="estanteria">
-        {visibles.map((libro) => <Tarjeta key={libro.id} libro={libro} />)}
-      </div>
+    <section id="pagina-colecciones" className="pagina-colecciones" aria-labelledby="titulo-colecciones">
+      <a className="volver" href="#catalogo"><span aria-hidden="true">←</span>Volver al catálogo</a>
+      <h1 id="titulo-colecciones" tabIndex={-1}>Colecciones</h1>
+      <EstadoCatalogo fase={fase} vacio={colecciones.length ? '' : 'Todavía no hay colecciones publicadas.'} />
+      {colecciones.length > 0 && <TarjetasColeccion colecciones={colecciones} />}
     </section>
   );
 }
 
-function Ficha({ libro, sesion, entrando, noche, cambiarTema }) {
+function PaginaColeccion({ coleccion, fase, oculta }) {
+  const [filtros, cambiar] = useState(filtrosIniciales);
+  const buscar = useRef(null);
+  const visibles = coleccion ? librosFiltrados(coleccion.obras, filtros) : [];
+  const vacio = coleccion ? 'No hay libros que coincidan con esa búsqueda.' : 'Esta colección no está disponible.';
+
+  return (
+    <section id="pagina-coleccion" className="pagina-coleccion" aria-labelledby="titulo-coleccion" hidden={oculta}>
+      <a className="volver" href="#colecciones"><span aria-hidden="true">←</span>Colecciones</a>
+      {coleccion && <ArteColeccion coleccion={coleccion} cabecera />}
+      <h1 id="titulo-coleccion" tabIndex={-1}>{coleccion?.nombre ?? 'Colección'}</h1>
+      {coleccion && <>
+        <p className="recuento" role="status">{numeroDeLibros(visibles.length)}</p>
+        <div className="filtros-coleccion">
+          <Busqueda texto={filtros.texto} buscar={buscar} coleccion cambiar={(texto) => cambiar({ ...filtros, texto })} />
+          <OrdenLibros orden={filtros.orden} coleccion cambiar={(orden) => cambiar({ ...filtros, orden })} />
+        </div>
+      </>}
+      <EstadoCatalogo fase={fase} vacio={visibles.length ? '' : vacio} />
+      {Boolean(filtros.texto.trim()) && <button className="enlace" type="button" onClick={() => {
+        cambiar({ ...filtros, texto: '' });
+        buscar.current?.focus();
+      }}>Quitar filtros</button>}
+      {visibles.length > 0 && <Estanteria libros={visibles} coleccion={coleccion.clave} />}
+    </section>
+  );
+}
+
+function Ficha({ libro, coleccion, sesion, entrando, noche, cambiarTema }) {
   const seccion = useRef(null);
   const titulo = useRef(null);
   const [descargando, descargar] = useState('');
@@ -277,11 +415,13 @@ function Ficha({ libro, sesion, entrando, noche, cambiarTema }) {
 
   return (
     <section id="ficha" className="ficha" aria-labelledby="titulo-ficha" ref={seccion}>
-      <a className="volver" href="#catalogo"><span aria-hidden="true">←</span>Volver al catálogo</a>
+      <a className="volver" href={coleccion ? coleccionHref(coleccion.clave) : '#catalogo'}>
+        <span aria-hidden="true">←</span>{coleccion ? 'Volver a la colección' : 'Volver al catálogo'}
+      </a>
       <div className="ficha-interior">
         <Cubierta id="ficha-cubierta" libro={libro} inmediata />
         <div className="ficha-texto">
-          {libro.tema !== sinTema && <p className="rotulo">{libro.tema}</p>}
+          {libro.tema !== sinTema && <a className="rotulo" href={coleccionHref(normalizar(libro.tema))}>{libro.tema}</a>}
           <h1 id="titulo-ficha" tabIndex={-1} ref={titulo}>{libro.titulo}</h1>
           <p id="ficha-descripcion">{libro.descripcion}</p>
           <div className="formatos" id="ficha-formatos">
@@ -360,22 +500,29 @@ function Apoyo({ numero }) {
   );
 }
 
-function obraEnLaRuta() {
-  if (!location.hash.startsWith('#libro=')) return '';
-  try { return decodeURIComponent(location.hash.slice(7)); } catch { return ''; }
-}
-
 function WebBiblioteca() {
   const { libros, origen, fase, sesion, entrando, aviso, bizum: numero } =
     useSyncExternalStore(suscribir, estadoBiblioteca);
-  const [ruta, navegar] = useState(obraEnLaRuta);
+  const [hash, navegar] = useState(() => location.hash);
   const [tema, cambiar] = useState(temaInicial);
   const noche = tema === 'noche';
-  const libro = libros.find((obra) => obra.id === ruta);
-  const estabaEnFicha = useRef(false);
+  const argumentos = new URLSearchParams(hash.slice(1));
+  const rutaLibro = hash.startsWith('#libro=');
+  const rutaColeccion = hash.startsWith('#coleccion=');
+  const directorio = hash === '#colecciones';
+  const idLibro = rutaLibro ? argumentos.get('libro') : '';
+  const claveColeccion = normalizar(argumentos.get('coleccion') ?? '');
+  const libro = rutaLibro ? libros.find((obra) => obra.id === idLibro) : undefined;
+  const colecciones = useMemo(() => porTemas(libros, '*', '').secciones.map((grupo) => ({
+    ...grupo,
+    clave: normalizar(grupo.nombre),
+  })), [libros]);
+  const coleccion = colecciones.find((grupo) => grupo.clave === claveColeccion);
+  const coleccionDeFicha = libro && coleccion?.obras.includes(libro) ? coleccion : undefined;
+  const hashAnterior = useRef('');
 
   useEffect(() => {
-    const cambiarRuta = () => navegar(obraEnLaRuta());
+    const cambiarRuta = () => navegar(location.hash);
     window.addEventListener('hashchange', cambiarRuta);
     const terminar = iniciarBiblioteca();
     return () => {
@@ -385,16 +532,31 @@ function WebBiblioteca() {
   }, []);
 
   useEffect(() => {
-    document.title = libro ? libro.titulo + ' · Biblioteca Godworker' : 'Biblioteca · Godworker';
-    if (!libro && estabaEnFicha.current) {
-      document.getElementById(location.hash === '#apoyar' ? 'apoyar' : 'titulo-catalogo').scrollIntoView();
+    const titulo = libro?.titulo || (rutaColeccion && coleccion?.nombre) || (directorio ? 'Colecciones' : '');
+    document.title = titulo ? titulo + ' · Biblioteca Godworker' : 'Biblioteca · Godworker';
+  }, [libro, rutaColeccion, coleccion, directorio]);
+
+  useEffect(() => {
+    const previo = hashAnterior.current;
+    hashAnterior.current = hash;
+    if (rutaColeccion || directorio) {
+      const pagina = directorio ? 'colecciones' : 'coleccion';
+      window.scrollTo(0, 0);
+      document.getElementById('titulo-' + pagina)?.focus({ preventScroll: true });
+    } else if (hash === '#catalogo' || hash === '#apoyar') {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+      if (hash === '#catalogo') document.getElementById('titulo-catalogo')?.focus({ preventScroll: true });
+    } else if (!hash && previo) {
+      window.scrollTo(0, 0);
     }
-    estabaEnFicha.current = Boolean(libro);
-  }, [libro]);
+  }, [hash, rutaColeccion, directorio]);
 
   function salir() {
     cerrarSesion();
-    requestAnimationFrame(() => document.getElementById(libro ? 'entrar-desde-ficha' : 'entrar')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const acceso = document.getElementById(libro ? 'entrar-desde-ficha' : 'entrar');
+      (acceso?.getClientRects().length ? acceso : document.getElementById('abrir-menu-biblioteca'))?.focus({ preventScroll: true });
+    });
   }
 
   function cambiarTema() {
@@ -403,17 +565,19 @@ function WebBiblioteca() {
     cambiar(siguiente);
   }
 
-  const mensaje = aviso || (ruta && origen && !libro ? 'Este libro ya no está en la colección.' : '');
+  const mensaje = aviso || (rutaLibro && origen && !libro ? 'Este libro ya no está en el catálogo.' : '');
 
   return (
     <>
       <a className="saltar" href="#contenido">Ir al contenido</a>
-      <Cabecera sesion={sesion} salir={salir} noche={noche} cambiarTema={cambiarTema} />
+      <Cabecera sesion={sesion} entrando={entrando} salir={salir} noche={noche} cambiarTema={cambiarTema} />
       <main id="contenido" className="ancho">
-        <Portada sesion={sesion} entrando={entrando} oculta={Boolean(libro)} />
         {mensaje && <p className="aviso" role="status">{mensaje}</p>}
-        <Catalogo libros={libros} fase={fase} oculto={Boolean(libro)} />
-        {libro && <Ficha key={libro.id} libro={libro} sesion={sesion} entrando={entrando}
+        <Inicio libros={libros} fase={fase} colecciones={colecciones} oculto={Boolean(libro || rutaColeccion || directorio)} />
+        {directorio && <DirectorioColecciones colecciones={colecciones} fase={fase} />}
+        {(rutaColeccion || coleccionDeFicha) && <PaginaColeccion key={claveColeccion}
+          coleccion={coleccion} fase={fase} oculta={!rutaColeccion} />}
+        {libro && <Ficha key={libro.id} libro={libro} coleccion={coleccionDeFicha} sesion={sesion} entrando={entrando}
           noche={noche} cambiarTema={cambiarTema} />}
         <Apoyo key={numero} numero={numero} />
       </main>
