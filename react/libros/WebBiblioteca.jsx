@@ -35,6 +35,40 @@ function AccesoFamilias({ id, entrando, children, secundario }) {
 }
 
 function Cabecera({ sesion, salir, noche, cambiarTema }) {
+  const [menuAbierto, abrirMenu] = useState(false);
+  const controles = useRef(null);
+  const menu = useRef(null);
+
+  useEffect(() => {
+    if (!menuAbierto) return;
+
+    function cerrarFuera(evento) {
+      if (!controles.current?.contains(evento.target)) abrirMenu(false);
+    }
+
+    function cerrarConEscape(evento) {
+      if (evento.key !== 'Escape') return;
+      abrirMenu(false);
+      menu.current?.focus();
+    }
+
+    function cerrarEnEscritorio() {
+      if (!menu.current?.getClientRects().length) abrirMenu(false);
+    }
+
+    const cerrarAlNavegar = () => abrirMenu(false);
+    document.addEventListener('pointerdown', cerrarFuera);
+    document.addEventListener('keydown', cerrarConEscape);
+    window.addEventListener('resize', cerrarEnEscritorio);
+    window.addEventListener('hashchange', cerrarAlNavegar);
+    return () => {
+      document.removeEventListener('pointerdown', cerrarFuera);
+      document.removeEventListener('keydown', cerrarConEscape);
+      window.removeEventListener('resize', cerrarEnEscritorio);
+      window.removeEventListener('hashchange', cerrarAlNavegar);
+    };
+  }, [menuAbierto]);
+
   return (
     <header className="cabecera">
       <div className="ancho cabecera-interior">
@@ -42,15 +76,27 @@ function Cabecera({ sesion, salir, noche, cambiarTema }) {
           <img src={marca} width="38" height="38" alt="" />
           <span>Godworker</span>
         </a>
-        <nav className="navegacion" aria-label="Principal">
-          <a href="#catalogo">Catálogo</a>
-          <a href="#apoyar">Apoyar</a>
-          {sesion && <button className="salir" type="button" onClick={salir}>Salir</button>}
+        <div className="cabecera-controles" ref={controles} onBlur={(evento) => {
+          if (!evento.currentTarget.contains(evento.relatedTarget)) abrirMenu(false);
+        }}>
+          <button type="button" ref={menu} className="menu-movil" aria-expanded={menuAbierto}
+            aria-controls="navegacion-principal" onClick={() => abrirMenu((abierto) => !abierto)}>
+            <span className="menu-icono" aria-hidden="true" />
+            Menú
+          </button>
+          <nav id="navegacion-principal" className={menuAbierto ? 'navegacion abierta' : 'navegacion'} aria-label="Principal">
+            <a href="#catalogo" onClick={() => abrirMenu(false)}>Catálogo</a>
+            <a href="#apoyar" className="nav-apoyo" onClick={() => abrirMenu(false)}>Apoyar</a>
+            {sesion && <button className="salir" type="button" onClick={() => {
+              abrirMenu(false);
+              salir();
+            }}>Salir</button>}
+          </nav>
           <button type="button" className="tema-web" aria-label="Modo noche" aria-pressed={noche}
             title={noche ? 'Volver al modo normal' : 'Activar modo noche'} onClick={cambiarTema}>
             <IconoTema noche={noche} />
           </button>
-        </nav>
+        </div>
       </div>
     </header>
   );
@@ -263,6 +309,7 @@ function Ficha({ libro, sesion, entrando, noche, cambiarTema }) {
 function Apoyo({ numero }) {
   const [aviso, avisar] = useState('');
   const movil = typeof numero === 'string' && /^[67]\d{8}$/.test(numero) ? numero.match(/.{3}/g).join(' ') : '';
+  const puedeCopiar = Boolean(movil && navigator.clipboard?.writeText);
   async function copiar() {
     try {
       await navigator.clipboard.writeText(numero);
@@ -274,22 +321,20 @@ function Apoyo({ numero }) {
 
   return (
     <section className="apoyo" id="apoyar" aria-labelledby="titulo-apoyo">
-      <div>
+      <div className="apoyo-texto">
         <h2 id="titulo-apoyo">Apoya la biblioteca</h2>
         <p>Tu aportación voluntaria ayuda a mantener la colección y a seguir publicando.</p>
       </div>
-      <div className="apoyo-acciones">
-        <div className="apoyo-logo"><img src={bizum} width="76" height="23" alt="Bizum" /></div>
+      <div className="apoyo-acciones" id={movil ? 'bizum-directo' : undefined}>
+        <div className="apoyo-cuenta">
+          <img src={bizum} width="76" height="23" alt="Bizum" />
+          {movil && <span id="movil-bizum">{movil}</span>}
+        </div>
         {movil
-          ? <>
-              <div id="bizum-directo">
-                <span id="movil-bizum">{movil}</span>
-                {navigator.clipboard?.writeText && <Boton secundario onClick={copiar}>Copiar número</Boton>}
-              </div>
-              <div className="apoyo-estado"><p id="aviso-bizum" role="status">{aviso}</p></div>
-            </>
+          ? puedeCopiar && <Boton secundario onClick={copiar}>Copiar número</Boton>
           : <Boton href={tiempoParaDios + '#apoyar'} secundario>Cómo aportar</Boton>}
       </div>
+      {puedeCopiar && <div className="apoyo-estado"><p id="aviso-bizum" role="status">{aviso}</p></div>}
     </section>
   );
 }
