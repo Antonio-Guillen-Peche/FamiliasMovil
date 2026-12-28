@@ -7,6 +7,8 @@ const PRUEBA = 'biblioteca.eb.1.inicio';
 const ORIGEN_WEB = 'biblioteca.web.1.acceso';
 const VOLVER_LIBRO = 'biblioteca.web.1.libro';
 const paseValido = /^[a-f0-9]{64}$/;
+const esRutaDeBiblioteca = (hash) => hash === '#colecciones' ||
+  hash?.startsWith('#coleccion=') || hash?.startsWith('#libro=');
 export const alfabeto = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 
 export const album = new Portadas();
@@ -52,7 +54,7 @@ export async function entrarConFamilias() {
     sessionStorage.setItem(PRUEBA, prueba);
     sessionStorage.setItem(ORIGEN_WEB, prueba);
     sessionStorage.removeItem(CERRADA);
-    if (location.hash.startsWith('#libro=')) sessionStorage.setItem(VOLVER_LIBRO, location.hash);
+    if (esRutaDeBiblioteca(location.hash)) sessionStorage.setItem(VOLVER_LIBRO, location.hash);
     else sessionStorage.removeItem(VOLVER_LIBRO);
     const acceso = new URL('./biblioteca.html', location.href);
     acceso.hash = reto;
@@ -70,7 +72,7 @@ async function recuperarAcceso() {
     if (prueba && prueba === sessionStorage.getItem(PRUEBA)) sessionStorage.removeItem(PRUEBA);
     const volver = sessionStorage.getItem(VOLVER_LIBRO);
     sessionStorage.removeItem(VOLVER_LIBRO);
-    history.replaceState(null, '', volver?.startsWith('#libro=') ? volver : location.pathname + location.search);
+    history.replaceState(null, '', esRutaDeBiblioteca(volver) ? volver : location.pathname + location.search);
     window.dispatchEvent(new Event('hashchange'));
     if (!prueba || !paseValido.test(prueba) || !paseValido.test(hash.slice(6))) throw new Error('Acceso incompleto.');
     const { solicitud } = await servicio();
