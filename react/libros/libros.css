@@ -457,6 +457,22 @@ p { text-wrap: pretty; }
 .apoyo h2 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1.15; }
 .apoyo p { margin-top: .45rem; color: var(--texto); }
 .apoyo-bizum p { font-size: .9rem; }
+.apoyo-guia {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .8rem 1.5rem;
+  padding: clamp(.85rem, 2.1vw, 1.3rem);
+  background: var(--campo-fondo);
+  border: 1px solid var(--campo-linea);
+  border-radius: .9rem;
+}
+.apoyo-guia h3 { font-size: 1.06rem; letter-spacing: -.025em; }
+.apoyo-guia p { font-size: .9rem; }
+.apoyo-guia .apoyo-datos { min-height: 2.75rem; }
+.apoyo-guia .apoyo-datos p { margin: 0; }
 .apoyo-datos {
   display: flex;
   flex-wrap: wrap;
