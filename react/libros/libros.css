@@ -10,7 +10,7 @@
   --papel: #fff;
   --tinta: #18151a;
   --texto: #5c5360;
-  --linea: #e9e4ea;
+  --linea: #ece7e9;
   --rojo: #a41739;
   --oro: #b9822c;
   --tela: #f5f4f4;
@@ -124,6 +124,7 @@ p { text-wrap: pretty; }
   display: inline-flex;
   justify-content: center;
   align-items: center;
+  gap: .55rem;
   min-height: 2.9rem;
   padding: .55rem 1.16rem;
   border: 1px solid var(--tinta);
@@ -134,8 +135,9 @@ p { text-wrap: pretty; }
   font-weight: 780;
   text-align: center;
 }
-.boton.secundario { background: transparent; color: var(--tinta); border-color: #c9bec9; }
+.boton.secundario { background: #fff; color: var(--tinta); border-color: #ddd4db; }
 .boton[aria-disabled='true'], .boton:disabled { opacity: .63; cursor: wait; }
+.flecha { font-size: 1.12em; line-height: 1; }
 .aviso:not([hidden]) { margin-bottom: 1rem; color: var(--rojo); font-size: .95rem; }
 
 .catalogo { margin-bottom: clamp(2.2rem, 5vw, 4rem); }
@@ -231,7 +233,7 @@ p { text-wrap: pretty; }
 }
 
 .ficha { margin: clamp(1.45rem, 4vw, 3.4rem) auto; }
-.volver { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--rojo); font-weight: 750; }
+.volver { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; color: var(--rojo); font-weight: 750; }
 .ficha-interior { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(1.3rem, 5vw, 5rem); margin-block: .6rem 2rem; align-items: center; }
 .ficha .espacio-cubierta { aspect-ratio: 1 / 1; }
 .ficha .cubierta { width: 55%; }
@@ -242,6 +244,7 @@ p { text-wrap: pretty; }
   letter-spacing: -.07em;
   margin-block: .45rem .9rem;
 }
+.ficha-texto h1:focus-visible { outline: none; }
 #ficha-descripcion { color: var(--texto); white-space: pre-line; }
 .formatos { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.4rem; }
 .ficha-acceso { margin-top: 1.05rem; }
@@ -277,11 +280,14 @@ p { text-wrap: pretty; }
 #aviso-bizum:empty { display: none; }
 
 @media (hover: hover) {
-  .navegacion a:hover, .salir:hover, .pie a:hover, .volver:hover, .libro-enlace:hover h3 {
+  .navegacion a:hover, .salir:hover, .pie a:hover, .volver:hover {
     text-decoration: underline;
     text-underline-offset: .18em;
   }
-  .boton:hover { color: #fff; background: #373439; border-color: #373439; }
+  .boton:hover { color: #fff; background: #41313b; border-color: #41313b; }
+  .boton.secundario:hover { background: #f6f1f3; color: var(--tinta); border-color: #c9b9c4; }
+  .libro-enlace:hover h3 { color: var(--rojo); }
+  .libro-enlace:hover .cubierta img { transform: translateY(-.22rem); }
 }
 @media (max-width: 49rem) {
   .entrada, .ficha-interior { grid-template-columns: 1fr; }
@@ -304,4 +310,6 @@ p { text-wrap: pretty; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .boton { transition: background .16s ease, color .16s ease; }
+  .cubierta img { transition: transform .18s ease; }
 }
+@media (prefers-reduced-motion: reduce) { .libro-enlace:hover .cubierta img { transform: none; } }
