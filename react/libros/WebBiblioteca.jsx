@@ -455,10 +455,50 @@ function Ficha({ libro, coleccion, sesion, entrando, noche, cambiarTema }) {
   );
 }
 
+const numeroBizumValido = (numero) => typeof numero === 'string' && /^[67]\d{8}$/.test(numero);
+
+async function leerBizumPublico(signal) {
+  const respuesta = await fetch(new URL(tiempoParaDios).pathname, { signal, credentials: 'omit', mode: 'same-origin' });
+  if (!respuesta.ok) throw new Error('Bizum no disponible.');
+  const pagina = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+  const numero = pagina.querySelector('#apoyar [data-copiar-numero]')?.getAttribute('data-copiar-numero');
+  if (!numeroBizumValido(numero)) throw new Error('Bizum no disponible.');
+  return numero;
+}
+
 function Apoyo({ numero }) {
   const [aviso, avisar] = useState(null);
-  const movil = typeof numero === 'string' && /^[67]\d{8}$/.test(numero) ? numero.match(/.{3}/g).join(' ') : '';
+  const [guiaAbierta, abrirGuia] = useState(false);
+  const [consulta, consultar] = useState({ estado: 'cargando' });
+  const guia = useRef(null);
+  const miembro = numeroBizumValido(numero);
+  const telefono = miembro ? numero : consulta.numero;
+  const movil = telefono?.match(/.{3}/g).join(' ');
   const puedeCopiar = Boolean(movil && navigator.clipboard?.writeText);
+
+  useEffect(() => {
+    if (guiaAbierta) guia.current?.scrollIntoView({ block: 'nearest' });
+  }, [guiaAbierta]);
+
+  useEffect(() => {
+    if (miembro || !guiaAbierta || consulta.estado !== 'cargando') return;
+    const control = new AbortController();
+    const plazo = window.setTimeout(() => {
+      control.abort();
+      consultar({ estado: 'error' });
+    }, 6500);
+
+    leerBizumPublico(control.signal).then((numero) => {
+      if (!control.signal.aborted) consultar({ estado: 'lista', numero });
+    }).catch(() => {
+      if (!control.signal.aborted) consultar({ estado: 'error' });
+    });
+
+    return () => {
+      window.clearTimeout(plazo);
+      control.abort();
+    };
+  }, [miembro, guiaAbierta, consulta.estado]);
 
   useEffect(() => {
     if (!aviso) return;
@@ -468,7 +508,7 @@ function Apoyo({ numero }) {
 
   async function copiar() {
     try {
-      await navigator.clipboard.writeText(numero);
+      await navigator.clipboard.writeText(telefono);
       avisar({ mensaje: 'Número copiado' });
     } catch {
       avisar({ mensaje: 'Puedes copiar el número seleccionándolo.' });
@@ -483,17 +523,35 @@ function Apoyo({ numero }) {
           <p>Tu aportación voluntaria ayuda a mantener la colección y a seguir publicando.</p>
         </div>
         <div className="apoyo-bizum">
-          <div className="apoyo-datos" id={movil ? 'bizum-directo' : undefined}>
+          <div className="apoyo-datos" id={miembro ? 'bizum-directo' : undefined}>
             <div className="apoyo-cuenta">
               <img src={bizum} width="76" height="23" alt="Bizum" />
-              {movil && <strong id="movil-bizum">{movil}</strong>}
+              {miembro && <strong id="movil-bizum">{movil}</strong>}
             </div>
-            {movil
+            {miembro
               ? puedeCopiar && <Boton onClick={copiar}>Copiar número</Boton>
-              : <Boton href={tiempoParaDios + '#apoyar'}>Cómo aportar</Boton>}
+              : <Boton aria-controls="guia-bizum" aria-expanded={guiaAbierta}
+                  onClick={() => abrirGuia((abierta) => !abierta)}>Cómo aportar</Boton>}
           </div>
-          {movil && <p>En la app de tu banco, abre Bizum y elige «Enviar dinero».</p>}
+          {miembro && <p>En la app de tu banco, abre Bizum y elige «Enviar dinero».</p>}
         </div>
+        {!miembro && <div className="apoyo-guia" id="guia-bizum" ref={guia} hidden={!guiaAbierta}>
+          <div>
+            <h3>Aportar por Bizum</h3>
+            <p>En la app de tu banco, abre Bizum y elige «Enviar dinero».</p>
+          </div>
+          <div className="apoyo-datos" aria-live="polite" aria-busy={consulta.estado === 'cargando'}>
+            {consulta.estado === 'cargando' && <p>Cargando el número de Bizum…</p>}
+            {consulta.estado === 'error' && <>
+              <p>No se ha podido cargar el número.</p>
+              <Boton secundario onClick={() => consultar({ estado: 'cargando' })}>Reintentar</Boton>
+            </>}
+            {movil && <>
+              <strong id="movil-bizum">{movil}</strong>
+              {puedeCopiar && <Boton onClick={copiar}>Copiar número</Boton>}
+            </>}
+          </div>
+        </div>}
       </section>
       {puedeCopiar && <span className="aviso-bizum" role="status">{aviso?.mensaje}</span>}
     </>
