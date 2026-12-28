@@ -14,7 +14,6 @@ service cloud.firestore {
       && exists(cta(get(lec(request.auth.uid)).data.de)); }
     function primerAdmin() { return request.auth != null && !iniciado()
       && getAfter(cta(request.auth.uid)).data.id == 'A'; }
-
     match /grupo/datos {
       allow read: if dentro();
       allow create: if primerAdmin();
@@ -47,8 +46,34 @@ service cloud.firestore {
       allow read: if dentro() || lector();
       allow write: if admin();
     }
+    function fondoBiblioteca() {
+      return /databases/$(database)/documents/biblioteca/catalogo;
+    }
+    function escaparateBiblioteca() {
+      return /databases/$(database)/documents/bibliotecaPublica/catalogo;
+    }
+    function escaparateVigente() {
+      return get(escaparateBiblioteca()).data.rev == get(fondoBiblioteca()).data.rev;
+    }
+    function cubiertaPublicada(clave, trozo) {
+      return trozo == '0' && resource.data.get('n', 1) == 1
+        && escaparateVigente()
+        && clave in get(escaparateBiblioteca()).data.portadas.split(',')
+        && resource.data.b is bytes && resource.data.b.size() <= 900000
+        && resource.data.b.toBase64().matches('_9j_.*');
+    }
+    match /bibliotecaPublica/catalogo {
+      allow get: if admin() || resource.data.rev == get(fondoBiblioteca()).data.rev;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['rev', 'txt', 'portadas'])
+        && request.resource.data.rev is int
+        && request.resource.data.rev == getAfter(fondoBiblioteca()).data.rev
+        && request.resource.data.txt is string && request.resource.data.txt.size() <= 400000
+        && request.resource.data.portadas is string && request.resource.data.portadas.size() <= 25000;
+    }
     match /biblioteca/archivos/{obra}/{trozo} {
       allow read: if dentro() || lector();
+      allow get: if cubiertaPublicada(obra, trozo);
       allow write: if admin();
     }
     match /lectores/{u} {
@@ -94,6 +119,31 @@ service cloud.firestore {
         && request.resource.data.de == request.auth.uid
         && !existsAfter(cta(request.auth.uid));
       allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /godworker/{archivo} {
+      function editorTarifas() {
+        return admin() && request.auth.token.auth_time is int
+          && request.time < timestamp.value(request.auth.token.auth_time * 1000) + duration.value(1, 'h');
+      }
+
+      function complemento() {
+        let nombre = archivo == 'tarifas' ? 'publicadas' : 'tarifas';
+        return /databases/$(database)/documents/godworker/$(nombre);
+      }
+
+      function publicacionValida() {
+        let siguiente = request.resource.data;
+        let limite = archivo == 'tarifas' ? 240000 : 30000;
+        return (archivo == 'tarifas' || archivo == 'publicadas') && editorTarifas()
+          && siguiente.keys().hasOnly(['version', 'txt'])
+          && siguiente.version is int && siguiente.version > 0 && siguiente.version <= 9007199254740991
+          && siguiente.txt is string && siguiente.txt.size() > 0 && siguiente.txt.size() <= limite
+          && existsAfter(complemento()) && getAfter(complemento()).data.version == siguiente.version;
+      }
+
+      allow get: if archivo == 'publicadas' || (archivo == 'tarifas' && editorTarifas());
+      allow create: if publicacionValida() && !exists(complemento());
+      allow update: if publicacionValida() && request.resource.data.version == resource.data.version + 1;
     }
   }
 }

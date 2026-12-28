@@ -12,10 +12,11 @@ type Pagina={
 };
 type Libro={numPages:number;getPage:(n:number)=>Promise<Pagina>};
 type Carga={promise:Promise<Libro>;destroy:()=>Promise<void>};
-async function motor(){
-  const ruta=new URL("./admin/pdf-motor.js",document.baseURI).href;
+async function motor(recursos:string){
+  const directorio=new URL(recursos,document.baseURI);
+  const ruta=new URL("pdf-motor.js",directorio).href;
   const pdf=await import(/* @vite-ignore */ ruta);
-  pdf.GlobalWorkerOptions.workerSrc=new URL("./admin/pdf-5.7.284.js",document.baseURI).href;
+  pdf.GlobalWorkerOptions.workerSrc=new URL("pdf-5.7.284.js",directorio).href;
   return pdf;
 }
 
@@ -37,8 +38,8 @@ function Icono({tipo}:{tipo:keyof typeof trazos}){
     strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.95" aria-hidden="true"><path d={trazos[tipo]}/></svg>;
 }
 
-type Props={titulo:string;obtener:(s:AbortSignal)=>Promise<Blob>;cerrar:()=>void};
-export function Visor({titulo,obtener,cerrar}:Props){
+type Props={titulo:string;obtener:(s:AbortSignal)=>Promise<Blob>;cerrar:()=>void;recursos?:string};
+export function Visor({titulo,obtener,cerrar,recursos="./admin/"}:Props){
   const dialogo=useRef<HTMLDialogElement>(null),visor=useRef<HTMLDivElement>(null),hoja=useRef<HTMLDivElement>(null);
   const origen=useRef(obtener),dedo=useRef<{x:number;y:number}|null>(null);
   const [archivo,guardar]=useState<Blob>(),[libro,leer]=useState<Libro>();
@@ -55,7 +56,7 @@ export function Visor({titulo,obtener,cerrar}:Props){
         if(!control.signal.aborted)guardar(b);
         return b;
       });
-      const [blob,pdf]=await Promise.all([peticion,motor()]);
+      const [blob,pdf]=await Promise.all([peticion,motor(recursos)]);
       const data=new Uint8Array(await blob.arrayBuffer());
       if(control.signal.aborted)return;
       const tarea:Carga=pdf.getDocument({data,useWasm:false,useWorkerFetch:false,enableXfa:false,
