@@ -74,7 +74,7 @@ function Cabecera({ sesion, salir, noche, cambiarTema }) {
       <div className="ancho cabecera-interior">
         <a className="marca" href="./" aria-label="Biblioteca Godworker, inicio">
           <img src={marca} width="38" height="38" alt="" />
-          <span>Godworker</span>
+          <span className="marca-texto">Godworker<small lang="en">Growing in Faith</small></span>
         </a>
         <div className="cabecera-controles" ref={controles} onBlur={(evento) => {
           if (!evento.currentTarget.contains(evento.relatedTarget)) abrirMenu(false);
@@ -106,10 +106,10 @@ function Portada({ sesion, entrando, oculta }) {
   return (
     <section className="entrada" id="portada" aria-labelledby="titulo" hidden={oculta}>
       <div className="presentacion">
-        <h1 id="titulo">Biblioteca<span>.</span></h1>
+        <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
         <p className="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
         <div className="entrada-acciones">
-          <Boton href="#catalogo">Ver catálogo<span className="flecha" aria-hidden="true">→</span></Boton>
+          <Boton href="#catalogo">Ver catálogo<span className="flecha" aria-hidden="true">↓</span></Boton>
           {!sesion && <AccesoFamilias id="entrar" entrando={entrando} secundario>Entrar con Familias</AccesoFamilias>}
         </div>
       </div>
@@ -170,9 +170,11 @@ function Tarjeta({ libro }) {
       <a className="libro-enlace" href={'#libro=' + encodeURIComponent(libro.id)} aria-labelledby={titulo}>
         <Cubierta libro={libro} />
         <div className="libro-datos">
-          {libro.tema !== sinTema && <p className="libro-tema">{libro.tema}</p>}
           <h3 id={titulo}>{libro.titulo}</h3>
-          {!!libro.formatos.length && <p className="libro-formatos">{libro.formatos.join(' · ')}</p>}
+          <div className="libro-metadatos">
+            {libro.tema !== sinTema && <p className="libro-tema">{libro.tema}</p>}
+            {!!libro.formatos.length && <p className="libro-formatos">{libro.formatos.join(' · ')}</p>}
+          </div>
         </div>
       </a>
     </article>
@@ -202,7 +204,7 @@ function Filtros({ temas, filtros, cambiar, buscar }) {
       <div className="filtro-lista">
         <select id="orden" aria-label="Ordenar libros" value={filtros.orden}
           onChange={(e) => cambiar({ ...filtros, orden: e.target.value })}>
-          <option value="recientes">Últimos añadidos</option>
+          <option value="recientes">Más recientes</option>
           <option value="alfabetico">Título de A a Z</option>
         </select>
       </div>
@@ -313,36 +315,41 @@ function Apoyo({ numero }) {
 
   useEffect(() => {
     if (!aviso) return;
-    const temporizador = window.setTimeout(() => avisar(null), aviso.duracion);
+    const temporizador = window.setTimeout(() => avisar(null), 2500);
     return () => window.clearTimeout(temporizador);
   }, [aviso]);
 
   async function copiar() {
     try {
       await navigator.clipboard.writeText(numero);
-      avisar({ mensaje: 'Número copiado.', duracion: 2000 });
+      avisar({ mensaje: 'Número copiado' });
     } catch {
-      avisar({ mensaje: 'Copia el número manualmente.', duracion: 4500 });
+      avisar({ mensaje: 'Puedes copiar el número seleccionándolo.' });
     }
   }
 
   return (
-    <section className="apoyo" id="apoyar" aria-labelledby="titulo-apoyo">
-      <div className="apoyo-texto">
-        <h2 id="titulo-apoyo">Apoya la biblioteca</h2>
-        <p>Tu aportación voluntaria ayuda a mantener la colección y a seguir publicando.</p>
-      </div>
-      <div className="apoyo-acciones" id={movil ? 'bizum-directo' : undefined}>
-        <div className="apoyo-cuenta">
-          <img src={bizum} width="76" height="23" alt="Bizum" />
-          {movil && <span id="movil-bizum">{movil}</span>}
+    <>
+      <section className="apoyo" id="apoyar" aria-labelledby="titulo-apoyo">
+        <div className="apoyo-texto">
+          <h2 id="titulo-apoyo">Apoya la biblioteca</h2>
+          <p>Tu aportación voluntaria ayuda a mantener la colección y a seguir publicando.</p>
         </div>
-        {movil
-          ? puedeCopiar && <Boton secundario onClick={copiar}>Copiar número</Boton>
-          : <Boton href={tiempoParaDios + '#apoyar'} secundario>Cómo aportar</Boton>}
-      </div>
-      {puedeCopiar && <div className="apoyo-estado"><p id="aviso-bizum" role="status">{aviso?.mensaje}</p></div>}
-    </section>
+        <div className="apoyo-bizum">
+          <div className="apoyo-datos" id={movil ? 'bizum-directo' : undefined}>
+            <div className="apoyo-cuenta">
+              <img src={bizum} width="76" height="23" alt="Bizum" />
+              {movil && <strong id="movil-bizum">{movil}</strong>}
+            </div>
+            {movil
+              ? puedeCopiar && <Boton onClick={copiar}>Copiar número</Boton>
+              : <Boton href={tiempoParaDios + '#apoyar'}>Cómo aportar</Boton>}
+          </div>
+          {movil && <p>En la app de tu banco, abre Bizum y elige «Enviar dinero».</p>}
+        </div>
+      </section>
+      {puedeCopiar && <span className="aviso-bizum" role="status">{aviso?.mensaje}</span>}
+    </>
   );
 }
 
