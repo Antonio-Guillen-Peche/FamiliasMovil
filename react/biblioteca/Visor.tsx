@@ -33,14 +33,15 @@ const trazos={
   anterior:"m15 5-7 7 7 7",siguiente:"m9 5 7 7-7 7",mas:"M5 12h14M12 5v14",menos:"M5 12h14",
   pantalla:"M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5",
   restaurar:"M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5",
-  ajustar:"M8 3h8v18H8z",
-  ancho:"M3 5v14m18-14v14M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3",
   noche:"M20.8 13.2A8.9 8.9 0 0 1 10.8 3.2a9 9 0 1 0 10 10Z",
   normal:"M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"
 };
 function Icono({tipo}:{tipo:keyof typeof trazos}){
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.95" aria-hidden="true"><path d={trazos[tipo]}/></svg>;
+}
+export function IconoTema({noche}:{noche:boolean}){
+  return <Icono tipo={noche?"normal":"noche"}/>;
 }
 
 type Props={
@@ -49,20 +50,16 @@ type Props={
   cerrar:()=>void;
   recursos?:string;
   permitirPantallaCompleta?:boolean;
-  permitirModoNoche?:boolean;
+  noche?:boolean;
+  cambiarTema?:()=>void;
 };
-const temaGuardado="biblioteca.visor.tema";
-export function Visor({titulo,obtener,cerrar,recursos="./admin/",permitirPantallaCompleta=false,permitirModoNoche=false}:Props){
+const zoomMinimo=.5,zoomMaximo=3,pasoZoom=.25;
+export function Visor({titulo,obtener,cerrar,recursos="./admin/",permitirPantallaCompleta=false,noche=false,cambiarTema}:Props){
   const dialogo=useRef<HTMLDialogElement>(null),visor=useRef<HTMLDivElement>(null),hoja=useRef<HTMLDivElement>(null);
   const origen=useRef(obtener),dedo=useRef<{x:number;y:number}|null>(null);
-  const lector=useRef<HTMLDivElement>(null),pantallaSolicitada=useRef(false);
   const [archivo,guardar]=useState<Blob>(),[libro,leer]=useState<Libro>();
   const [pagina,ir]=useState(1),[zoom,ampliar]=useState(1),[hueco,medir]=useState({w:0,h:0});
   const [completa,mostrarCompleta]=useState(false);
-  const [noche,ponerNoche]=useState(()=>{
-    try{return permitirModoNoche&&localStorage.getItem(temaGuardado)==="noche"}
-    catch{return false}
-  });
   const [aviso,informar]=useState("Abriendo el PDF…"),[error,fallo]=useState(""),[texto,contenido]=useState("");
   useEffect(()=>{
     const d=dialogo.current!,zona=visor.current!,control=new AbortController();
@@ -94,29 +91,6 @@ export function Visor({titulo,obtener,cerrar,recursos="./admin/",permitirPantall
     };
   },[]);
   useEffect(()=>{
-    const caja=lector.current;
-    if(!permitirPantallaCompleta||!caja)return;
-    let nativa=false;
-    function detectarPantalla(){
-      const activa=document.fullscreenElement===caja;
-      if(activa&&!pantallaSolicitada.current){
-        void document.exitFullscreen().catch(()=>{});
-        return;
-      }
-      if(nativa&&!activa){
-        pantallaSolicitada.current=false;
-        mostrarCompleta(false);
-        ampliar(1);
-      }
-      nativa=activa;
-    }
-    document.addEventListener("fullscreenchange",detectarPantalla);
-    return ()=>{
-      document.removeEventListener("fullscreenchange",detectarPantalla);
-      if(document.fullscreenElement===caja)void document.exitFullscreen().catch(()=>{});
-    };
-  },[permitirPantallaCompleta]);
-  useEffect(()=>{
     if(!libro||!hueco.w||!hueco.h)return;
     const zona=visor.current!,papel=hoja.current!,lienzo=document.createElement("canvas");
     let activa=true,tarea:Tarea|undefined,p:Pagina|undefined;
@@ -126,8 +100,7 @@ export function Visor({titulo,obtener,cerrar,recursos="./admin/",permitirPantall
       if(!activa)return;
       p=page;
       const base=page.getViewport({scale:1});
-      const ajusteAlAncho=hueco.w/base.width;
-      const ajuste=completa?ajusteAlAncho:Math.min(ajusteAlAncho,hueco.h/base.height);
+      const ajuste=Math.min(hueco.w/base.width,hueco.h/base.height);
       const escala=ajuste*zoom;
       const vista=page.getViewport({scale:escala});
       const densidad=Math.min(Math.max(1.5,devicePixelRatio),3,Math.sqrt(6000000/(vista.width*vista.height)),4096/Math.max(vista.width,vista.height));
@@ -146,28 +119,14 @@ export function Visor({titulo,obtener,cerrar,recursos="./admin/",permitirPantall
     return ()=>{
       activa=false;tarea?.cancel();p?.cleanup();lienzo.remove();lienzo.width=0;lienzo.height=0;
     };
-  },[libro,pagina,hueco,zoom,completa]);
+  },[libro,pagina,hueco,zoom]);
 
   function salto(n:number){if(libro&&Number.isInteger(n)&&n>=1&&n<=libro.numPages)ir(n)}
   function cambiarPantalla(activa:boolean){
-    pantallaSolicitada.current=activa;
     mostrarCompleta(activa);
     ampliar(1);
-    const caja=lector.current;
-    // Completa el área del navegador aunque el sistema no permita el modo nativo.
-    if(activa&&document.fullscreenEnabled&&caja?.requestFullscreen){
-      void caja.requestFullscreen().catch(()=>{});
-    }else if(!activa&&caja&&document.fullscreenElement===caja){
-      void document.exitFullscreen().catch(()=>{});
-    }
-  }
-  function cambiarTema(){
-    const oscuro=!noche;
-    ponerNoche(oscuro);
-    try{localStorage.setItem(temaGuardado,oscuro?"noche":"normal")}catch{}
   }
   const etiquetaPantalla=completa?"Salir de pantalla completa":"Pantalla completa";
-  const etiquetaAjuste=completa?"Ajustar al ancho":"Ajustar página";
   const claseVisor=["visor",completa&&"visor-completo",noche&&"visor-noche"].filter(Boolean).join(" ");
   return <dialog className={claseVisor} ref={dialogo} aria-labelledby="titulo-visor"
     onCancel={e=>{e.preventDefault();if(completa)cambiarPantalla(false);else cerrar()}}
@@ -177,17 +136,17 @@ export function Visor({titulo,obtener,cerrar,recursos="./admin/",permitirPantall
       if(e.key==="ArrowLeft")salto(pagina-1);
       if(e.key==="ArrowRight")salto(pagina+1);
     }}>
-    <div className="lector" ref={lector}>
+    <div className="lector">
       <div className="lector-titulo">
         <h2 id="titulo-visor" title={titulo}>{titulo}</h2>
         <button type="button" className="lector-guardar" disabled={!archivo} aria-label="Descargar PDF" title="Descargar PDF"
           onClick={()=>archivo&&descargarArchivo(archivo,titulo,"PDF")}><Icono tipo="guardar"/><span>Descargar</span></button>
-        {permitirModoNoche&&<button type="button" aria-label="Modo noche" aria-pressed={noche}
+        {cambiarTema&&<button type="button" aria-label="Modo noche" aria-pressed={noche}
           title={noche?"Volver al modo normal":"Activar modo noche"} onClick={cambiarTema}>
-          <Icono tipo={noche?"normal":"noche"}/>
+          <IconoTema noche={noche}/>
         </button>}
         {permitirPantallaCompleta&&<button type="button"
-          aria-label={etiquetaPantalla} title={etiquetaPantalla} onClick={()=>cambiarPantalla(!pantallaSolicitada.current)}>
+          aria-label={etiquetaPantalla} title={etiquetaPantalla} onClick={()=>cambiarPantalla(!completa)}>
           <Icono tipo={completa?"restaurar":"pantalla"}/>
         </button>}
         <button type="button" aria-label="Cerrar visor" title="Cerrar" onClick={cerrar}><Icono tipo="cerrar"/></button>
@@ -195,7 +154,7 @@ export function Visor({titulo,obtener,cerrar,recursos="./admin/",permitirPantall
       <div className="lector-centro">
         <div className="lector-vista" ref={visor} tabIndex={-1}
           onTouchStart={e=>{
-            const t=e.touches[0];dedo.current=zoom===1&&e.touches.length===1?{x:t.clientX,y:t.clientY}:null;
+            const t=e.touches[0];dedo.current=zoom<=1&&e.touches.length===1?{x:t.clientX,y:t.clientY}:null;
           }}
           onTouchEnd={e=>{
             const t=e.changedTouches[0],inicio=dedo.current;dedo.current=null;
@@ -219,10 +178,12 @@ export function Visor({titulo,obtener,cerrar,recursos="./admin/",permitirPantall
           <button type="button" aria-label="Página siguiente" onClick={()=>salto(pagina+1)} disabled={!libro||pagina>=libro.numPages}><Icono tipo="siguiente"/></button>
         </div>
         <div className="lector-zoom">
-          <button type="button" aria-label="Reducir" disabled={zoom===1} onClick={()=>ampliar(zoom-.5)}><Icono tipo="menos"/></button>
-          <button type="button" aria-label={etiquetaAjuste} title={etiquetaAjuste} disabled={!libro}
-            onClick={()=>ampliar(1)}>{zoom===1?<Icono tipo={completa?"ancho":"ajustar"}/>:zoom*100+"%"}</button>
-          <button type="button" aria-label="Ampliar" disabled={!libro||zoom>=3} onClick={()=>ampliar(zoom+.5)}><Icono tipo="mas"/></button>
+          <button type="button" aria-label="Reducir" disabled={!libro||zoom<=zoomMinimo}
+            onClick={()=>ampliar(actual=>Math.max(zoomMinimo,actual-pasoZoom))}><Icono tipo="menos"/></button>
+          <button type="button" aria-label="Ajustar página" title="Ajustar página" disabled={!libro}
+            onClick={()=>ampliar(1)}>{zoom*100+"%"}</button>
+          <button type="button" aria-label="Ampliar" disabled={!libro||zoom>=zoomMaximo}
+            onClick={()=>ampliar(actual=>Math.min(zoomMaximo,actual+pasoZoom))}><Icono tipo="mas"/></button>
         </div>
       </div>
     </div>

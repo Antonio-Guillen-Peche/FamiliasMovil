@@ -73,7 +73,27 @@
       .entrada .interior{padding-top:1.75rem}
       .entrada .interior::before{content:"";display:block;width:60px;height:60px;margin:0 auto 1rem;border-radius:22%;background:center/cover url(../biblioteca/libro-180.png)}
       .entrada .btn.entrar{background:var(--dorado);color:var(--frente)}
-    </style><style>.entrada > .instalar{display:none!important}</style>
+    </style><style>
+  .entrada > .instalar { display: none !important; }
+  html[data-tema-biblioteca="noche"] {
+    color-scheme: dark;
+    --paper: #181617;
+    --card: #231f22;
+    --ink: #f5f0ed;
+    --ink2: #dfd7dd;
+    --soft: #c6bec4;
+    --line: #453b42;
+    --line2: #30282e;
+    --red: #f197a4;
+    --red-bg: #403039;
+    --gold: #a9a0a9;
+    --dorado: #f0e9e5;
+    --frente: #251e21;
+    background: var(--paper);
+  }
+  html[data-tema-biblioteca="noche"] body[data-view="carga"] { background: var(--paper); }
+</style>
+<script type="module" src="./tema.js"></script>
 </head>
   <body class="sin-tabs" data-view="carga">
     
