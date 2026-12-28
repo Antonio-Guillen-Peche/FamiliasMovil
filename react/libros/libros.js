@@ -65,7 +65,7 @@ async function entrar(evento) {
     sessionStorage.removeItem(CERRADA);
     if (location.hash.startsWith('#libro=')) sessionStorage.setItem(VOLVER_LIBRO, location.hash);
     else sessionStorage.removeItem(VOLVER_LIBRO);
-    const acceso = new URL('../react/biblioteca.html', location.href);
+    const acceso = new URL(boton.href);
     acceso.hash = reto;
     location.assign(acceso.href);
   } catch {
