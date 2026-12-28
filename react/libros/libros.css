@@ -94,7 +94,8 @@ p { text-wrap: pretty; }
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center;
   gap: .75rem;
-  min-height: clamp(4.5rem, 6.7vw, 5.75rem);
+  min-height: calc(clamp(4.5rem, 6.7vw, 5.75rem) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
 }
 .pie-interior {
   display: flex;
@@ -306,7 +307,14 @@ p { text-wrap: pretty; }
   place-items: center;
   border-radius: .08rem .16rem .16rem .08rem;
 }
-.cubierta img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
+.cubierta img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 .22rem .45rem #231a1826);
+}
 .cubierta.sin-portada {
   background: var(--tela-vacia) url('./godworker.svg') center / 1.8rem auto no-repeat;
 }
@@ -351,6 +359,7 @@ p { text-wrap: pretty; }
 #ficha-descripcion { max-width: 57ch; color: var(--texto); white-space: pre-line; }
 .formatos { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.4rem; }
 .ficha-acceso { margin-top: 1.05rem; }
+.ficha-acceso .boton svg { flex: none; }
 .ficha-acceso p { margin-top: .45rem; color: var(--texto); font-size: .9rem; }
 .formato-etiqueta {
   border: 1px solid var(--linea);
@@ -367,7 +376,6 @@ p { text-wrap: pretty; }
 .visor .lector-titulo { border-bottom: 1px solid var(--linea); }
 .visor .lector-pie { border-top: 1px solid var(--linea); }
 .visor .lector button {
-  min-height: 2.75rem;
   border: 0;
   color: var(--tinta);
   background: #f5f0f3;
