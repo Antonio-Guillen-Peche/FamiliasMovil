@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="La biblioteca de Godworker reúne libros de oración, formación cristiana y vida en familia.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#fcfbf8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Biblioteca · Godworker</title>
+  <link rel="icon" href="./godworker.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./libros.css">
+  <script type="module" src="./libros.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <header class="cabecera">
+    <div class="ancho cabecera-interior">
+      <a class="marca" href="./" aria-label="Biblioteca Godworker, inicio">
+        <img src="./godworker.svg" width="38" height="38" alt="">
+        <span>Godworker</span>
+      </a>
+      <nav class="navegacion" aria-label="Principal">
+        <a id="ir-catalogo" href="#acceso">Catálogo</a>
+        <a href="#apoyar">Apoyar</a>
+        <button id="salir" class="salir" type="button" hidden>Salir</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" class="ancho">
+    <section class="entrada" id="portada" aria-labelledby="titulo">
+      <div class="presentacion">
+        <p class="rotulo">Biblioteca</p>
+        <h1 id="titulo">Libros para crecer en la fe<span>.</span></h1>
+        <p class="entradilla">Lecturas para la oración, la formación cristiana y la vida en familia.</p>
+        <div id="acceso" class="acceso">
+          <a id="entrar" class="boton" href="../biblioteca/#entrar">Entrar con Familias</a>
+          <p>Accede con tu cuenta de Familias para ver la colección.</p>
+        </div>
+        <a class="boton" id="explorar" href="#catalogo" hidden>Explorar los libros</a>
+      </div>
+      <img class="foto-portada" src="./mesa-de-lectura.webp" alt="" width="1350" height="900" fetchpriority="high">
+    </section>
+
+    <p id="aviso" class="aviso" role="status" hidden></p>
+    <section id="catalogo" class="catalogo" aria-labelledby="titulo-catalogo" hidden>
+      <div class="cabecera-catalogo">
+        <div>
+          <h2 id="titulo-catalogo">La colección</h2>
+          <p id="recuento" role="status"></p>
+        </div>
+        <div class="filtros">
+          <label class="busqueda">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
+            <input id="buscar" type="search" aria-label="Buscar libros" placeholder="Buscar por título o tema" autocomplete="off">
+          </label>
+          <div class="filtro-lista">
+            <select id="tema" aria-label="Tema"><option value="">Todos los temas</option></select>
+          </div>
+          <div class="filtro-lista">
+            <select id="orden" aria-label="Ordenar libros">
+              <option value="recientes">Últimos añadidos</option>
+              <option value="alfabetico">Título de A a Z</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p class="vacio" id="vacio" hidden></p>
+      <button class="enlace" id="limpiar" type="button" hidden>Quitar filtros</button>
+      <div class="estanteria" id="estanteria"></div>
+    </section>
+
+    <section id="ficha" class="ficha" aria-labelledby="titulo-ficha" hidden>
+      <a class="volver" href="#catalogo">Volver al catálogo</a>
+      <div class="ficha-interior">
+        <div id="ficha-cubierta" class="espacio-cubierta"></div>
+        <div class="ficha-texto">
+          <p id="ficha-tema" class="rotulo"></p>
+          <h1 id="titulo-ficha" tabindex="-1"></h1>
+          <p id="ficha-descripcion"></p>
+          <div class="formatos" id="ficha-formatos"></div>
+          <p id="ficha-aviso" class="aviso" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="apoyo" id="apoyar" aria-labelledby="titulo-apoyo">
+      <div>
+        <h2 id="titulo-apoyo">Apoya la biblioteca</h2>
+        <p>Tu aportación voluntaria ayuda a mantener la colección y a seguir publicando.</p>
+      </div>
+      <div class="apoyo-acciones">
+        <img src="./bizum.svg" width="76" height="23" alt="Bizum">
+        <a id="guia-bizum" class="boton secundario" href="https://antonio-guillen-peche.github.io/esencial-web/#apoyar">Cómo aportar</a>
+        <div id="bizum-directo" hidden>
+          <span id="movil-bizum"></span>
+          <button type="button" id="copiar-bizum" class="boton secundario" hidden>Copiar número</button>
+          <p id="aviso-bizum" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="ancho pie-interior">
+      <span>Biblioteca Godworker</span>
+      <a href="https://antonio-guillen-peche.github.io/esencial-web/">Tiempo para Dios</a>
+    </div>
+  </footer>
+
+  <template id="tarjeta">
+    <article class="libro">
+      <a class="libro-enlace">
+        <div class="espacio-cubierta"></div>
+        <div class="libro-datos">
+          <p class="libro-tema"></p>
+          <h3></h3>
+          <p class="libro-formatos"></p>
+        </div>
+      </a>
+    </article>
+  </template>
+</body>
+</html>
