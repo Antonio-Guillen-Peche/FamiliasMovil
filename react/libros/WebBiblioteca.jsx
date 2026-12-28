@@ -248,7 +248,7 @@ function Ficha({ libro, sesion, entrando }) {
           {sesion && aviso && <p className="aviso" id="ficha-aviso" role="status">{aviso}</p>}
         </div>
       </div>
-      {sesion && tienePdf && leyendo && <Visor titulo={libro.titulo} recursos="../biblioteca/admin/"
+      {sesion && tienePdf && leyendo && <Visor titulo={libro.titulo} recursos="../biblioteca/admin/" permitirPantallaCompleta permitirModoNoche
         obtener={(signal) => leerPdf(libro, signal)} cerrar={() => abrirVisor(false)} />}
     </section>
   );
