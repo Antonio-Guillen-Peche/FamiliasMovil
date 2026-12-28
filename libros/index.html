@@ -6,12 +6,12 @@
   <meta name="description" content="La biblioteca de Godworker reúne libros de oración, formación cristiana y vida en familia.">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#fcfbf8">
+  <meta name="theme-color" content="#ffffff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Biblioteca · Godworker</title>
   <link rel="icon" href="./godworker-CzWLKQEX.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="./index-LWZKsQqp.js"></script>
-  <link rel="stylesheet" crossorigin href="./index-gWWiTplJ.css">
+  <script type="module" crossorigin src="./index-CLjVscR3.js"></script>
+  <link rel="stylesheet" crossorigin href="./index-BXGOxLJK.css">
 </head>
 <body>
   <a class="saltar" href="#contenido">Ir al contenido</a>
@@ -22,7 +22,7 @@
         <span>Godworker</span>
       </a>
       <nav class="navegacion" aria-label="Principal">
-        <a id="ir-catalogo" href="#acceso">Catálogo</a>
+        <a id="ir-catalogo" href="#catalogo">Catálogo</a>
         <a href="#apoyar">Apoyar</a>
         <button id="salir" class="salir" type="button" hidden>Salir</button>
       </nav>
@@ -32,26 +32,26 @@
   <main id="contenido" class="ancho">
     <section class="entrada" id="portada" aria-labelledby="titulo">
       <div class="presentacion">
-        <p class="rotulo">Biblioteca</p>
-        <h1 id="titulo">Libros para crecer en la fe<span>.</span></h1>
-        <p class="entradilla">Lecturas para la oración, la formación cristiana y la vida en familia.</p>
-        <div id="acceso" class="acceso">
-          <a id="entrar" class="boton" href="./biblioteca.html">Entrar con Familias</a>
-          <p>Accede con tu cuenta de Familias para ver la colección.</p>
+        <h1 id="titulo">Biblioteca<span>.</span></h1>
+        <p class="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
+        <div class="entrada-acciones">
+          <a class="boton" id="explorar" href="#catalogo">Ver catálogo</a>
+          <div id="acceso">
+            <a id="entrar" class="boton secundario" href="./biblioteca.html">Entrar con Familias</a>
+          </div>
         </div>
-        <a class="boton" id="explorar" href="#catalogo" hidden>Explorar los libros</a>
       </div>
-      <img class="foto-portada" src="./mesa-de-lectura-DMC70VLk.webp" alt="" width="1350" height="900" fetchpriority="high">
+      <img class="foto-portada" src="./mesa-de-lectura-fCDenhyd.webp" alt="" width="1350" height="900" fetchpriority="high">
     </section>
 
     <p id="aviso" class="aviso" role="status" hidden></p>
-    <section id="catalogo" class="catalogo" aria-labelledby="titulo-catalogo" hidden>
+    <section id="catalogo" class="catalogo" aria-labelledby="titulo-catalogo">
       <div class="cabecera-catalogo">
         <div>
-          <h2 id="titulo-catalogo">La colección</h2>
+          <h2 id="titulo-catalogo">El catálogo</h2>
           <p id="recuento" role="status"></p>
         </div>
-        <div class="filtros">
+        <div class="filtros" id="filtros" hidden>
           <label class="busqueda">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
             <input id="buscar" type="search" aria-label="Buscar libros" placeholder="Buscar por título o tema" autocomplete="off">
@@ -67,7 +67,8 @@
           </div>
         </div>
       </div>
-      <p class="vacio" id="vacio" hidden></p>
+      <p class="vacio" id="vacio" role="status">Cargando los libros…</p>
+      <button class="enlace" id="reintentar" type="button" hidden>Reintentar</button>
       <button class="enlace" id="limpiar" type="button" hidden>Quitar filtros</button>
       <div class="estanteria" id="estanteria"></div>
     </section>
@@ -81,6 +82,10 @@
           <h1 id="titulo-ficha" tabindex="-1"></h1>
           <p id="ficha-descripcion"></p>
           <div class="formatos" id="ficha-formatos"></div>
+          <div class="ficha-acceso" id="ficha-acceso" hidden>
+            <a class="boton" id="entrar-desde-ficha" href="./biblioteca.html">Entrar para descargar</a>
+            <p>Usa tu cuenta de Familias.</p>
+          </div>
           <p id="ficha-aviso" class="aviso" role="status" hidden></p>
         </div>
       </div>
