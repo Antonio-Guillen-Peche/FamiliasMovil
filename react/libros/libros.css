@@ -12,6 +12,7 @@
   --texto: #5c5360;
   --linea: #ece7e9;
   --rojo: #a41739;
+  --foco-campo: #726a74;
   --oro: #b9822c;
   --tela: #f5f4f4;
   --margen: clamp(1.25rem, 4.65vw, 4.5rem);
@@ -179,6 +180,8 @@ p { text-wrap: pretty; }
   color: var(--tinta);
 }
 .busqueda input { padding: 0; }
+.busqueda:focus-within, .filtro-lista:focus-within { border-color: var(--foco-campo); background-color: #fff; }
+.busqueda input:focus, .filtro-lista select:focus { outline: none; }
 .filtro-lista select {
   appearance: none;
   padding-inline: .65rem 2rem;
@@ -273,6 +276,7 @@ p { text-wrap: pretty; }
 .visor .lector-vista { background: #eee9ed; }
 .visor .lector-hoja canvas { box-shadow: 0 2px 10px #2116221a; }
 .visor .lector input { border: 1px solid #dcd1da; color: var(--tinta); }
+.visor .lector input:focus { border-color: var(--foco-campo); outline: 1px solid var(--foco-campo); outline-offset: -1px; }
 
 .apoyo {
   display: flex;
