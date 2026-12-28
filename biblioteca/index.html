@@ -17,6 +17,17 @@
   <link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./sala-v1.css?inicio=2">
   <title>Biblioteca de las familias</title>
+  <script>
+    // El acceso de Familias solo vuelve a la web si empezó en ella en esta pestaña.
+    try {
+      const pruebaWeb = sessionStorage.getItem('biblioteca.web.1.acceso');
+      if (pruebaWeb && pruebaWeb === sessionStorage.getItem('biblioteca.eb.1.inicio') &&
+          (/^#pase=[a-f0-9]{64}$/.test(location.hash) || location.hash === '#entrar')) {
+        sessionStorage.removeItem('biblioteca.eb.1.inicio');
+        location.replace(new URL('../libros/' + location.hash, location.href));
+      }
+    } catch {}
+  </script>
   <style>
     @font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url("../manrope.woff2") format("woff2")}
     .inicio-biblioteca{position:fixed;inset:0;display:grid;place-items:center;background:var(--papel,#fff);z-index:22}
