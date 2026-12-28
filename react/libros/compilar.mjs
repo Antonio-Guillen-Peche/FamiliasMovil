@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
@@ -27,3 +27,30 @@ if (!entradaWeb.includes('src="../react/assets/main-') || entradaWeb.includes('r
   throw new Error('Revisa la plantilla de acceso de Familias.');
 }
 await writeFile(new URL('../../libros/biblioteca.html', import.meta.url), entradaWeb, 'utf8');
+
+// El panel desplegado conserva su interfaz compilada. Integra en su
+// transacción la misma publicación que usa el módulo de Biblioteca.
+const admin = new URL('../../biblioteca/admin/', import.meta.url);
+const original = 'panel-TDE45LZU.js';
+const actualizado = 'panel-catalogo-publico.js';
+const plantilla = new URL('index.html', admin);
+const [panel, html] = await Promise.all([
+  readFile(new URL(original, admin), 'utf8'),
+  readFile(plantilla, 'utf8'),
+]);
+const confirmacion = 's.set(l,{txt:o,rev:n.version+1})';
+const leer = 'if(a.accion==="leer")return n;';
+if (panel.split(confirmacion).length !== 2 || panel.split(leer).length !== 2 ||
+    ![original, actualizado].some((archivo) => html.includes('src="./' + archivo + '"'))) {
+  throw new Error('Revisa la integración con la versión publicada de Administración.');
+}
+const panelPublico = panel
+  .replace(confirmacion, confirmacion + ';s.set(Nt(t,"bibliotecaPublica","catalogo"),proyectarBiblioteca(n,n.version+1))')
+  .replace(leer, 'if(a.accion==="leer"){await conciliarBiblioteca(t,Nt,_m).catch(()=>{});return n}');
+await Promise.all([
+  copyFile(new URL('./proyeccion.js', import.meta.url), new URL('proyeccion-catalogo.js', admin)),
+  writeFile(new URL(actualizado, admin),
+    'import {conciliarBiblioteca,proyectarBiblioteca} from "./proyeccion-catalogo.js";\n' + panelPublico, 'utf8'),
+  writeFile(plantilla, html.replace('src="./' + original + '"', 'src="./' + actualizado + '"'), 'utf8'),
+]);
+

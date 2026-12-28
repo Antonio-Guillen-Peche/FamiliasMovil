@@ -18,6 +18,7 @@ let cliente;
 let token = '';
 let libros = [];
 let firma;
+let origen = '';
 let abierto = false;
 let cargando = false;
 let vencimiento;
@@ -53,7 +54,7 @@ function hex(bytes) {
 
 async function entrar(evento) {
   evento.preventDefault();
-  const boton = el('entrar');
+  const boton = evento.currentTarget;
   if (boton.getAttribute('aria-disabled') === 'true') return;
   boton.setAttribute('aria-disabled', 'true');
   estado('aviso');
@@ -123,21 +124,24 @@ function liberarCubiertas(contenedor) {
   }
 }
 
+function claveDeCubierta(libro) {
+  return libro.clavePublica || libro.id + ':' + libro.revision;
+}
+
 function cubierta(contenedor, libro, diferida = true) {
   const marco = document.createElement('span');
   marco.className = 'cubierta sin-portada';
   marco.setAttribute('aria-hidden', 'true');
-  const titulo = document.createElement('span');
-  titulo.textContent = libro.titulo;
-  marco.append(titulo);
   contenedor.replaceChildren(marco);
   if (!libro.portada) return;
 
   const portada = {
     cargar() {
       portada.soltar = album.pedir(
-        libro.id + ':' + libro.revision,
-        (signal) => archivo(libro, 'portada', signal),
+        claveDeCubierta(libro),
+        async (signal) => libro.clavePublica
+          ? (await servicio()).portadaPublica(libro.clavePublica, signal)
+          : archivo(libro, 'portada', signal),
         (blob) => {
           if (!marco.isConnected) return;
           if (portada.url) URL.revokeObjectURL(portada.url);
@@ -164,7 +168,8 @@ function prepararLibro(obra) {
   const formatos = Array.isArray(obra.formatos)
     ? obra.formatos.map((entrada) => entrada?.formato) : [obra.formato];
   return {
-    id, titulo, portada, descripcion, tema, revision: revision ?? '',
+    id, titulo, portada: Boolean(portada), descripcion, tema, revision: revision ?? '',
+    clavePublica: typeof portada === 'string' ? portada : '',
     formatos: [...new Set(formatos.filter((f) => f === 'PDF' || f === 'EPUB'))],
     antiguo: !Array.isArray(obra.formatos),
     busqueda: normalizar([titulo, tema, descripcion].join(' ')),
@@ -251,11 +256,11 @@ function libroDeLaRuta() {
 
 function mostrarRuta() {
   const pedido = libroDeLaRuta();
-  const libro = abierto && libros.find((entrada) => entrada.id === pedido);
+  const libro = libros.find((entrada) => entrada.id === pedido);
   const anterior = fichaActual;
   fichaActual = libro ? libro.id : '';
   el('portada').hidden = Boolean(libro);
-  catalogo.hidden = !abierto || Boolean(libro);
+  catalogo.hidden = Boolean(libro);
   ficha.hidden = !libro;
   document.title = libro ? libro.titulo + ' · Biblioteca Godworker' : 'Biblioteca · Godworker';
   if (!libro) {
@@ -266,7 +271,7 @@ function mostrarRuta() {
     el('ficha-tema').textContent = '';
     el('ficha-descripcion').textContent = '';
     estado('ficha-aviso');
-    if (pedido && abierto) estado('aviso', 'Este libro ya no está en la colección.');
+    if (pedido && origen) estado('aviso', 'Este libro ya no está en la colección.');
     if (anterior) el('titulo-catalogo').scrollIntoView();
     return;
   }
@@ -276,7 +281,15 @@ function mostrarRuta() {
   el('titulo-ficha').textContent = libro.titulo;
   el('ficha-tema').textContent = libro.tema === 'Sin clasificar' ? '' : libro.tema;
   el('ficha-descripcion').textContent = libro.descripcion;
+  el('ficha-acceso').hidden = abierto || !libro.formatos.length;
+  el('entrar-desde-ficha').removeAttribute('aria-disabled');
   el('ficha-formatos').replaceChildren(...libro.formatos.map((formato) => {
+    if (!abierto) {
+      const etiqueta = document.createElement('span');
+      etiqueta.className = 'formato-etiqueta';
+      etiqueta.textContent = formato;
+      return etiqueta;
+    }
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = 'boton';
@@ -300,89 +313,125 @@ function mostrarApoyo(numero) {
 }
 
 function pintarAcceso() {
-  document.body.classList.toggle('con-catalogo', abierto);
   el('acceso').hidden = abierto;
-  el('explorar').hidden = !abierto;
   el('salir').hidden = !abierto;
-  el('ir-catalogo').href = abierto ? '#catalogo' : '#acceso';
   el('entrar').removeAttribute('aria-disabled');
+}
+
+function ponerCatalogo(obras, fuente) {
+  const coleccion = obras.filter((obra) =>
+    typeof obra?.id === 'string' && typeof obra.titulo === 'string').map(prepararLibro);
+  const nuevaFirma = JSON.stringify([fuente, coleccion]);
+  const cambio = nuevaFirma !== firma;
+  if (cambio) {
+    if (origen !== fuente) {
+      liberarCubiertas(estanteria);
+      liberarCubiertas(ficha);
+      album.cerrar();
+    }
+    origen = fuente;
+    firma = nuevaFirma;
+    libros = coleccion;
+    album.conservar(new Set(libros.map(claveDeCubierta)));
+    montarEstanteria();
+  }
+  el('filtros').hidden = !libros.length;
+  return cambio;
 }
 
 function cerrar(mensaje) {
   window.clearTimeout(vencimiento);
   token = '';
   abierto = false;
-  firma = undefined;
   descarga?.abort();
   descarga = undefined;
   sessionStorage.removeItem(SESSION);
   sessionStorage.setItem(CERRADA, '1');
-  liberarCubiertas(estanteria);
-  album.cerrar();
-  libros = [];
-  estanteria.replaceChildren();
-  el('buscar').value = '';
-  el('tema').replaceChildren(new Option('Todos los temas', ''));
-  history.replaceState(null, '', location.pathname);
-  fichaActual = '';
+  if (origen === 'familias') {
+    ponerCatalogo([], '');
+    estado('vacio', 'Cargando los libros…');
+  }
   pintarAcceso();
   mostrarRuta();
   mostrarApoyo();
   estado('aviso', mensaje);
 }
 
+async function leerFamilias(solicitud, actual) {
+  if (!actual) return null;
+  const respuesta = await solicitud(actual);
+  if (actual !== token) return null;
+  if (respuesta.status === 401) {
+    cerrar('Tu sesión ha terminado. Vuelve a entrar con Familias.');
+    return null;
+  }
+  if (!respuesta.ok) throw new Error('No se pudo verificar el acceso de Familias.');
+  const datos = await respuesta.json();
+  if (actual !== token) return null;
+  const plazo = datos.fin * 1000 - Date.now();
+  if (!Array.isArray(datos.obras) || !Number.isSafeInteger(datos.fin) || plazo <= 0) {
+    throw new Error('El catálogo no está disponible.');
+  }
+  window.clearTimeout(vencimiento);
+  vencimiento = window.setTimeout(
+    () => {
+      cerrar('Tu sesión ha terminado. Vuelve a entrar con Familias.');
+      void cargar();
+    },
+    Math.min(plazo, 2147483647),
+  );
+  return datos;
+}
+
 async function cargar() {
-  if (cargando || !token || !navigator.onLine) return;
+  if (cargando) return;
   cargando = true;
   const actual = token;
+  const estabaAbierto = abierto;
+  el('reintentar').hidden = true;
   try {
-    const { solicitud } = await servicio();
-    const respuesta = await solicitud(actual);
-    if (actual !== token) return;
-    if (respuesta.status === 401) {
-      cerrar('Tu sesión ha terminado. Vuelve a entrar con Familias.');
-      return;
-    }
-    if (!respuesta.ok) throw new Error('Catálogo no disponible');
-    const datos = await respuesta.json();
-    if (actual !== token) return;
-    const plazo = datos.fin * 1000 - Date.now();
-    if (!Array.isArray(datos.obras) || !Number.isSafeInteger(datos.fin) || plazo <= 0) {
-      throw new Error('El catálogo no está disponible');
-    }
-    window.clearTimeout(vencimiento);
-    vencimiento = window.setTimeout(
-      () => cerrar('Tu sesión ha terminado. Vuelve a entrar con Familias.'),
-      Math.min(plazo, 2147483647),
-    );
-    const coleccion = datos.obras.filter((obra) =>
-      obra?.tipo === 'libro' && obra.visible !== false &&
-      typeof obra.id === 'string' && typeof obra.titulo === 'string').map(prepararLibro);
-    const nuevaFirma = JSON.stringify([coleccion, datos.bizum]);
-    abierto = true;
-    estado('aviso');
-    pintarAcceso();
-    if (nuevaFirma !== firma) {
-      firma = nuevaFirma;
-      libros = coleccion;
-      album.conservar(new Set(libros.map((libro) => libro.id + ':' + libro.revision)));
-      montarEstanteria();
-      mostrarRuta();
+    const { catalogoPublico, solicitud } = await servicio();
+    const [exterior, familias] = await Promise.allSettled([catalogoPublico(), leerFamilias(solicitud, actual)]);
+    const datos = actual === token && familias.status === 'fulfilled' ? familias.value : null;
+    if (datos) {
+      abierto = true;
+      estado('aviso');
+      pintarAcceso();
       mostrarApoyo(datos.bizum);
     }
+    let cambio;
+    if (exterior.status === 'fulfilled') {
+      cambio = ponerCatalogo(exterior.value, 'publico');
+    } else if (datos) {
+      cambio = ponerCatalogo(datos.obras.filter((obra) => obra?.tipo === 'libro' && obra.visible !== false), 'familias');
+    } else {
+      throw new Error('Catálogo no disponible.');
+    }
+    if (familias.status === 'rejected' && actual === token) {
+      estado('aviso', 'No se ha podido comprobar el acceso de Familias. Inténtalo de nuevo.');
+      el('reintentar').hidden = false;
+    }
+    if (cambio || abierto !== estabaAbierto) mostrarRuta();
   } catch {
-    if (actual === token) estado('aviso', 'No se ha podido actualizar la colección. Comprueba la conexión.');
+    ponerCatalogo([], '');
+    el('recuento').textContent = '';
+    el('reintentar').hidden = false;
+    estado('vacio', 'Ahora mismo no podemos mostrar el catálogo.');
+    mostrarRuta();
   } finally {
     cargando = false;
   }
 }
 
 el('entrar').addEventListener('click', (evento) => void entrar(evento));
+el('entrar-desde-ficha').addEventListener('click', (evento) => void entrar(evento));
+el('reintentar').addEventListener('click', () => void cargar());
 el('salir').addEventListener('click', () => {
   const anterior = token;
   cerrar('Has salido de la biblioteca.');
   void servicio().then(({ solicitud }) => solicitud(anterior, { accion: 'salir' })).catch(() => {});
-  el('entrar').focus({ preventScroll: true });
+  (fichaActual ? el('entrar-desde-ficha') : el('entrar')).focus({ preventScroll: true });
+  if (!origen) void cargar();
 });
 el('buscar').addEventListener('input', aplicarFiltros);
 el('tema').addEventListener('change', aplicarFiltros);
@@ -411,7 +460,10 @@ function renovarSiVisible() {
 }
 document.addEventListener('visibilitychange', renovarSiVisible);
 window.setInterval(renovarSiVisible, 120000);
-void recuperarAcceso().then((sesion) => {
+const primeraCarga = cargar();
+void recuperarAcceso().then(async (sesion) => {
+  if (!sesion) return;
+  await primeraCarga;
   token = sesion;
   return cargar();
 }).catch(() => estado('aviso', 'Vuelve a entrar con tu cuenta de Familias.'));
