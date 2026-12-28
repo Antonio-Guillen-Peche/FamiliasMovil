@@ -307,15 +307,22 @@ function Ficha({ libro, sesion, entrando, noche, cambiarTema }) {
 }
 
 function Apoyo({ numero }) {
-  const [aviso, avisar] = useState('');
+  const [aviso, avisar] = useState(null);
   const movil = typeof numero === 'string' && /^[67]\d{8}$/.test(numero) ? numero.match(/.{3}/g).join(' ') : '';
   const puedeCopiar = Boolean(movil && navigator.clipboard?.writeText);
+
+  useEffect(() => {
+    if (!aviso) return;
+    const temporizador = window.setTimeout(() => avisar(null), aviso.duracion);
+    return () => window.clearTimeout(temporizador);
+  }, [aviso]);
+
   async function copiar() {
     try {
       await navigator.clipboard.writeText(numero);
-      avisar('Número copiado.');
+      avisar({ mensaje: 'Número copiado.', duracion: 2000 });
     } catch {
-      avisar('Copia el número manualmente.');
+      avisar({ mensaje: 'Copia el número manualmente.', duracion: 4500 });
     }
   }
 
@@ -334,7 +341,7 @@ function Apoyo({ numero }) {
           ? puedeCopiar && <Boton secundario onClick={copiar}>Copiar número</Boton>
           : <Boton href={tiempoParaDios + '#apoyar'} secundario>Cómo aportar</Boton>}
       </div>
-      {puedeCopiar && <div className="apoyo-estado"><p id="aviso-bizum" role="status">{aviso}</p></div>}
+      {puedeCopiar && <div className="apoyo-estado"><p id="aviso-bizum" role="status">{aviso?.mensaje}</p></div>}
     </section>
   );
 }
