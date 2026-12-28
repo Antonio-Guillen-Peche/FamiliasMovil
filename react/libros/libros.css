@@ -26,7 +26,6 @@
   --secundario: #f6f1f3;
   --secundario-linea: #ddd4db;
   --apoyo-fondo: #faf4f7;
-  --apoyo-linea: #eee0e8;
   --margen: clamp(1.25rem, 4.65vw, 4.5rem);
   font-family: Manrope, system-ui, sans-serif;
   color: var(--tinta);
@@ -45,10 +44,11 @@
   --rojo: #f197a4;
   --foco-campo: #a9a0a9;
   --oro: #e5b36c;
-  --tela: #ede6dc;
+  --tela: #282426;
   --tela-fria: var(--tela);
   --tela-calida: var(--tela);
-  --tela-vacia: #d7cfc4;
+  --tela-vacia: #c8bdb2;
+  --base-cubierta: #ded5cb;
   --campo-fondo: #242022;
   --campo-linea: #443b42;
   --accion: #f0e9e5;
@@ -57,7 +57,6 @@
   --secundario: #30282e;
   --secundario-linea: #51454d;
   --apoyo-fondo: #271f25;
-  --apoyo-linea: #463941;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -307,6 +306,15 @@ p { text-wrap: pretty; }
 .cubierta.sin-portada {
   background: var(--tela-vacia) url('./godworker.svg') center / 1.8rem auto no-repeat;
 }
+:root[data-tema-biblioteca="noche"] .cubierta { aspect-ratio: 600 / 845; }
+:root[data-tema-biblioteca="noche"] .libro .cubierta { width: 75%; }
+:root[data-tema-biblioteca="noche"] .cubierta:not(.sin-portada)::before {
+  content: '';
+  position: absolute;
+  inset: clamp(-.5rem, -1.15vw, -.35rem);
+  border-radius: .4rem;
+  background: var(--base-cubierta);
+}
 .libro-datos { padding-top: .72rem; }
 .libro-tema { color: var(--rojo); font-size: .82rem; font-weight: 750; }
 .libro h3 { margin-top: .19rem; font-size: clamp(1rem, 1.8vw, 1.25rem); letter-spacing: -.034em; line-height: 1.28; }
@@ -367,33 +375,47 @@ p { text-wrap: pretty; }
 
 .apoyo {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "texto pago" ". aviso";
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   align-items: center;
-  column-gap: clamp(1.15rem, 4vw, 3rem);
-  padding: clamp(1.3rem, 3.35vw, 2.5rem);
-  background: var(--apoyo-fondo);
-  border: 1px solid var(--apoyo-linea);
-  border-radius: 1rem;
+  gap: 1.2rem 2rem;
+  padding-top: clamp(1.3rem, 3vw, 2rem);
+  border-top: 1px solid var(--linea);
   margin-bottom: clamp(2rem, 5vw, 4rem);
 }
-.apoyo-texto { grid-area: texto; }
-.apoyo h2 { font-size: clamp(1.35rem, 2.8vw, 1.75rem); line-height: 1.15; }
-.apoyo p { margin-top: .42rem; color: var(--texto); }
-.apoyo-acciones {
-  grid-area: pago;
+.apoyo h2 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1.15; }
+.apoyo p { margin-top: .45rem; color: var(--texto); }
+.apoyo-bizum p { font-size: .9rem; }
+.apoyo-datos {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .65rem 1rem;
-  min-width: 0;
+  gap: .5rem .85rem;
 }
-.apoyo-cuenta { display: flex; align-items: center; min-height: 2.9rem; gap: .72rem; }
-.apoyo-cuenta img { flex: none; height: auto; object-fit: contain; width: 4rem; }
+.apoyo-datos .boton { min-height: 2.75rem; padding-inline: .95rem; border-radius: 4rem; font-size: .92rem; line-height: 1.25; }
+.apoyo-cuenta { display: flex; align-items: center; min-height: 2.75rem; gap: .85rem; }
+.apoyo-cuenta img { flex: none; height: auto; object-fit: contain; width: 4.25rem; }
 :root[data-tema-biblioteca="noche"] .apoyo-cuenta img { filter: invert(1) brightness(.94); }
-#movil-bizum { white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; }
-.apoyo-estado { position: relative; grid-area: aviso; min-width: 0; height: 2.4rem; }
-#aviso-bizum { position: absolute; inset: .28rem 0 0; margin: 0; font-size: .87rem; }
+#movil-bizum { font-size: 1.15rem; white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; }
+.aviso-bizum:not(:empty) {
+  position: fixed;
+  left: 50%;
+  bottom: max(2rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 5;
+  width: max-content;
+  max-width: 85vw;
+  padding: .79rem 1.35rem;
+  border-radius: 1.7rem;
+  background: #131518;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.49;
+  letter-spacing: -.02em;
+  text-align: center;
+  pointer-events: none;
+}
+:root[data-tema-biblioteca="noche"] .aviso-bizum:not(:empty) { outline: 1px solid var(--secundario-linea); }
 
 @media (hover: hover) {
   .pie a:hover, .volver:hover {
@@ -404,7 +426,7 @@ p { text-wrap: pretty; }
   .boton.secundario:hover, .tema-web:hover, .menu-movil:hover { background: var(--secundario); color: var(--tinta); border-color: var(--secundario-linea); }
   .navegacion a:hover, .salir:hover { background: var(--secundario); }
   .libro-enlace:hover h3 { color: var(--rojo); }
-  .libro-enlace:hover .cubierta img { transform: translateY(-.22rem); }
+  .libro-enlace:hover .cubierta { transform: translateY(-.18rem); }
 }
 @media (max-width: 49rem) {
   .entrada, .ficha-interior { grid-template-columns: 1fr; }
@@ -418,8 +440,7 @@ p { text-wrap: pretty; }
   .filtro-lista { flex: 1 1 8rem; }
 }
 @media (max-width: 46rem) {
-  .apoyo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texto" "pago" "aviso"; }
-  .apoyo-acciones { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--apoyo-linea); }
+  .apoyo { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
   .cabecera-interior { min-height: 4rem; padding-block: .4rem; }
@@ -441,9 +462,6 @@ p { text-wrap: pretty; }
   .navegacion a, .salir { text-align: left; }
   .navegacion :focus-visible { outline-offset: -2px; }
 }
-@media (max-width: 29rem) {
-  #bizum-directo { flex-direction: column; align-items: flex-start; }
-}
 @media (max-width: 33rem) {
   .estanteria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filtro-lista select { font-size: .9rem; }
@@ -452,6 +470,8 @@ p { text-wrap: pretty; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .boton { transition: background .16s ease, color .16s ease; }
-  .cubierta img { transition: transform .18s ease; }
+  .cubierta { transition: transform .18s ease; }
+  .aviso-bizum:not(:empty) { animation: mostrar-aviso .17s ease-out; }
+  @keyframes mostrar-aviso { from { opacity: 0; } to { opacity: 1; } }
 }
-@media (prefers-reduced-motion: reduce) { .libro-enlace:hover .cubierta img { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .libro-enlace:hover .cubierta { transform: none; } }

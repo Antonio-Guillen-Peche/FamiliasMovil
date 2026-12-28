@@ -313,36 +313,41 @@ function Apoyo({ numero }) {
 
   useEffect(() => {
     if (!aviso) return;
-    const temporizador = window.setTimeout(() => avisar(null), aviso.duracion);
+    const temporizador = window.setTimeout(() => avisar(null), 2500);
     return () => window.clearTimeout(temporizador);
   }, [aviso]);
 
   async function copiar() {
     try {
       await navigator.clipboard.writeText(numero);
-      avisar({ mensaje: 'Número copiado.', duracion: 2000 });
+      avisar({ mensaje: 'Número copiado' });
     } catch {
-      avisar({ mensaje: 'Copia el número manualmente.', duracion: 4500 });
+      avisar({ mensaje: 'Puedes copiar el número seleccionándolo.' });
     }
   }
 
   return (
-    <section className="apoyo" id="apoyar" aria-labelledby="titulo-apoyo">
-      <div className="apoyo-texto">
-        <h2 id="titulo-apoyo">Apoya la biblioteca</h2>
-        <p>Tu aportación voluntaria ayuda a mantener la colección y a seguir publicando.</p>
-      </div>
-      <div className="apoyo-acciones" id={movil ? 'bizum-directo' : undefined}>
-        <div className="apoyo-cuenta">
-          <img src={bizum} width="76" height="23" alt="Bizum" />
-          {movil && <span id="movil-bizum">{movil}</span>}
+    <>
+      <section className="apoyo" id="apoyar" aria-labelledby="titulo-apoyo">
+        <div className="apoyo-texto">
+          <h2 id="titulo-apoyo">Apoya la biblioteca</h2>
+          <p>Tu aportación voluntaria ayuda a mantener la colección y a seguir publicando.</p>
         </div>
-        {movil
-          ? puedeCopiar && <Boton secundario onClick={copiar}>Copiar número</Boton>
-          : <Boton href={tiempoParaDios + '#apoyar'} secundario>Cómo aportar</Boton>}
-      </div>
-      {puedeCopiar && <div className="apoyo-estado"><p id="aviso-bizum" role="status">{aviso?.mensaje}</p></div>}
-    </section>
+        <div className="apoyo-bizum">
+          <div className="apoyo-datos" id={movil ? 'bizum-directo' : undefined}>
+            <div className="apoyo-cuenta">
+              <img src={bizum} width="76" height="23" alt="Bizum" />
+              {movil && <strong id="movil-bizum">{movil}</strong>}
+            </div>
+            {movil
+              ? puedeCopiar && <Boton onClick={copiar}>Copiar número</Boton>
+              : <Boton href={tiempoParaDios + '#apoyar'}>Cómo aportar</Boton>}
+          </div>
+          {movil && <p>En la app de tu banco, abre Bizum y elige «Enviar dinero».</p>}
+        </div>
+      </section>
+      {puedeCopiar && <span className="aviso-bizum" role="status">{aviso?.mensaje}</span>}
+    </>
   );
 }
 
