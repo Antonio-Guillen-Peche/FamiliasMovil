@@ -1,16 +1,17 @@
-// La Biblioteca en Firebase: el catálogo y los archivos viven en Firestore y
-// solo los leen las cuentas del grupo. Responde igual que el servidor anterior,
-// así la web de las familias y el panel de Administración no cambian.
+// La Biblioteca en Firebase. Familias conserva el acceso al catálogo completo
+// y a las descargas. La web muestra una selección de fichas y portadas públicas.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, createUserWithEmailAndPassword, signOut, deleteUser } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, writeBatch, runTransaction, Bytes } from 'firebase/firestore/lite';
 import { db as dbFamilias, cuentaActual, configuracion } from '../app/nube.js';
+import { conciliarBiblioteca, proyectarBiblioteca } from '../libros/proyeccion.js';
 
 // En el iPhone cada app instalada tiene su propia sesión. La Biblioteca canjea el
 // pase de Familias por una cuenta de lector que solo puede leer la Biblioteca.
 const lectorApp = initializeApp(configuracion, 'biblioteca-lector');
 const lectorAuth = initializeAuth(lectorApp, { persistence: indexedDBLocalPersistence });
 const dbLector = getFirestore(lectorApp);
+const dbPublico = getFirestore(initializeApp(configuracion, 'biblioteca-publica'));
 async function lectorValido() {
   await lectorAuth.authStateReady();
   const u = lectorAuth.currentUser;
@@ -66,6 +67,21 @@ export const paraFamilias = (c) => ({
   }),
   bizum: c.bizum.activo ? c.bizum.numero : '',
 });
+
+export async function catalogoPublico() {
+  const s = await getDoc(doc(dbPublico, 'bibliotecaPublica', 'catalogo'));
+  if (!s.exists()) throw problema(404, 'Catálogo público no disponible.');
+  const obras = JSON.parse(s.data().txt);
+  if (!Array.isArray(obras)) throw problema(503, 'Catálogo público no disponible.');
+  return obras;
+}
+
+export async function portadaPublica(clave, signal) {
+  const s = await getDoc(doc(dbPublico, 'biblioteca', 'archivos', clave, '0'));
+  if (signal?.aborted) throw new DOMException('Cancelado', 'AbortError');
+  if (!s.exists() || (s.data().n || 1) !== 1) throw problema(404, 'Portada no disponible.');
+  return new Blob([s.data().b.toUint8Array()], { type: 'image/jpeg' });
+}
 
 // ---- Archivos troceados: biblioteca/archivos/{clave}/{n}; el trozo 0 guarda cuántos hay ----
 async function leerBlob(db, clave, tipo, signal) {
@@ -167,7 +183,10 @@ export async function editarFondo(db, form) {
   try { op = JSON.parse(String(form.get('datos') || 'null')); } catch { op = null; }
   if (!op || typeof op.accion !== 'string') throw problema(400, 'Revisa los datos de la ficha.');
   const c = await leerFondo(db);
-  if (op.accion === 'leer') return c;
+  if (op.accion === 'leer') {
+    await conciliarBiblioteca(db, doc, runTransaction).catch(() => {});
+    return c;
+  }
   if (op.version !== c.version) throw conflicto();
   const guardar = new Map(), quitar = [];
   if (op.accion === 'eliminar') {
@@ -240,6 +259,7 @@ export async function editarFondo(db, form) {
       const r = doc(db, 'biblioteca', 'catalogo'), s = await t.get(r);
       if ((s.exists() ? s.data().rev || 0 : 0) !== c.version) throw conflicto();
       t.set(r, { txt, rev: c.version + 1 });
+      t.set(doc(db, 'bibliotecaPublica', 'catalogo'), proyectarBiblioteca(c, c.version + 1));
     });
   } catch (e) {
     await Promise.all([...guardar.keys()].map((k) => borrarBlob(db, k)));
