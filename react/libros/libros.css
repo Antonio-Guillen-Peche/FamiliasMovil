@@ -277,7 +277,7 @@ p { text-wrap: pretty; }
 .pagina-colecciones h1, .pagina-coleccion h1 { font-size: clamp(2.45rem, 5.35vw, 4.55rem); margin-block: .45rem .8rem; }
 .pagina-colecciones .colecciones-rejilla { margin-top: 1.45rem; }
 .pagina-coleccion > .coleccion-ilustracion { height: clamp(9rem, 22vw, 16rem); aspect-ratio: auto; border-radius: 1rem; margin-block: .45rem 1rem; }
-.pagina-coleccion > .coleccion-ilustracion > img { object-position: center 38%; }
+.pagina-coleccion > .coleccion-ilustracion > img { object-fit: contain; object-position: center; }
 .pagina-coleccion > .coleccion-ilustracion .cubierta { height: 78%; }
 .filtros-coleccion { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: 1.15rem; }
 .filtros-coleccion .busqueda { flex-basis: 11rem; max-width: 27rem; }
