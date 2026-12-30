@@ -11,7 +11,8 @@ import { conciliarBiblioteca, proyectarBiblioteca } from '../libros/proyeccion.j
 const lectorApp = initializeApp(configuracion, 'biblioteca-lector');
 const lectorAuth = initializeAuth(lectorApp, { persistence: indexedDBLocalPersistence });
 const dbLector = getFirestore(lectorApp);
-const dbPublico = getFirestore(initializeApp(configuracion, 'biblioteca-publica'));
+const appPublica = initializeApp(configuracion, 'biblioteca-publica');
+const dbPublico = getFirestore(appPublica);
 async function lectorValido() {
   await lectorAuth.authStateReady();
   const u = lectorAuth.currentUser;
@@ -68,12 +69,24 @@ export const paraFamilias = (c) => ({
   bizum: c.bizum.activo ? c.bizum.numero : '',
 });
 
-export async function catalogoPublico() {
-  const s = await getDoc(doc(dbPublico, 'bibliotecaPublica', 'catalogo'));
-  if (!s.exists()) throw problema(404, 'Catálogo público no disponible.');
-  const obras = JSON.parse(s.data().txt);
+function leerCatalogoPublico(snapshot) {
+  if (!snapshot.exists()) throw problema(404, 'Catálogo público no disponible.');
+  const obras = JSON.parse(snapshot.data().txt);
   if (!Array.isArray(obras)) throw problema(503, 'Catálogo público no disponible.');
   return obras;
+}
+
+export async function catalogoPublico() {
+  return leerCatalogoPublico(await getDoc(doc(dbPublico, 'bibliotecaPublica', 'catalogo')));
+}
+
+export async function escucharCatalogoPublico(recibir, fallar) {
+  const { getFirestore: conectar, doc: documento, onSnapshot } = await import('firebase/firestore');
+  const catalogo = documento(conectar(appPublica), 'bibliotecaPublica', 'catalogo');
+  return onSnapshot(catalogo, { includeMetadataChanges: true }, (snapshot) => {
+    if (snapshot.metadata.fromCache) return;
+    try { recibir(leerCatalogoPublico(snapshot)); } catch (error) { fallar(error); }
+  }, fallar);
 }
 
 export async function portadaPublica(clave, signal) {

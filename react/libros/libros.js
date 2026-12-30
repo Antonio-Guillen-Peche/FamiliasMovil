@@ -16,6 +16,8 @@ let cliente;
 let token = '';
 let firma;
 let carga;
+let catalogoEnDirecto = false;
+let actualizacionesEnDirecto = 0;
 let vencimiento;
 let descarga;
 let estado = { libros: [], origen: '', fase: 'cargando', sesion: false, entrando: false, aviso: '', bizum: '' };
@@ -212,25 +214,31 @@ async function leerFamilias(solicitud, actual) {
 
 async function obtenerBiblioteca() {
   const actual = token;
+  const actualizacion = actualizacionesEnDirecto;
   try {
     const { catalogoPublico, solicitud } = await servicio();
-    const [exterior, familias] = await Promise.allSettled([catalogoPublico(), leerFamilias(solicitud, actual)]);
+    const [exterior, familias] = await Promise.allSettled([
+      catalogoEnDirecto ? null : catalogoPublico(),
+      leerFamilias(solicitud, actual),
+    ]);
     const datos = actual === token && familias.status === 'fulfilled' ? familias.value : null;
     if (datos && (!estado.sesion || datos.bizum !== estado.bizum)) {
       actualizar({ sesion: true, aviso: '', bizum: datos.bizum });
     }
-    if (exterior.status === 'fulfilled') {
-      ponerCatalogo(exterior.value, 'publico', 'lista');
-    } else if (datos) {
-      ponerCatalogo(datos.obras.filter((obra) => obra?.tipo === 'libro' && obra.visible !== false), 'familias', 'lista');
-    } else {
-      ponerCatalogo([], '', 'error');
+    if (!catalogoEnDirecto && actualizacion === actualizacionesEnDirecto) {
+      if (exterior.status === 'fulfilled') {
+        if (exterior.value) ponerCatalogo(exterior.value, 'publico', 'lista');
+      } else if (datos) {
+        ponerCatalogo(datos.obras.filter((obra) => obra?.tipo === 'libro' && obra.visible !== false), 'familias', 'lista');
+      } else {
+        ponerCatalogo([], '', 'error');
+      }
     }
     if (familias.status === 'rejected' && actual === token && !estado.sesion) {
       actualizar({ aviso: 'No se ha podido comprobar el acceso de Familias. Inténtalo de nuevo.' });
     }
   } catch {
-    ponerCatalogo([], '', 'error');
+    if (!catalogoEnDirecto && actualizacion === actualizacionesEnDirecto) ponerCatalogo([], '', 'error');
   }
 }
 
@@ -240,24 +248,60 @@ export function cargarBiblioteca() {
 }
 
 export function iniciarBiblioteca() {
+  let escucha;
+
+  function detenerEscucha() {
+    const anterior = escucha;
+    escucha = undefined;
+    catalogoEnDirecto = false;
+    anterior?.detener?.();
+  }
+
+  function escucharCatalogo() {
+    if (escucha) return;
+    const intento = {};
+    escucha = intento;
+    const fallar = () => {
+      if (escucha !== intento) return;
+      detenerEscucha();
+      void cargarBiblioteca();
+    };
+    void servicio().then(({ escucharCatalogoPublico }) =>
+      escucharCatalogoPublico((obras) => {
+        if (escucha !== intento) return;
+        catalogoEnDirecto = true;
+        actualizacionesEnDirecto += 1;
+        ponerCatalogo(obras, 'publico', 'lista');
+      }, fallar)).then((detener) => {
+        if (escucha === intento) intento.detener = detener;
+        else detener();
+      }).catch(fallar);
+  }
+
   const inicial = cargarBiblioteca();
+  escucharCatalogo();
   void recuperarAcceso().then(async (sesion) => {
     if (!sesion) return;
     await inicial;
     token = sesion;
     await cargarBiblioteca();
   }).catch(() => actualizar({ aviso: 'Vuelve a entrar con tu cuenta de Familias.' }));
-  const renovarSiVisible = () => { if (!document.hidden) void cargarBiblioteca(); };
+  const renovarSiVisible = () => {
+    if (document.hidden) return;
+    escucharCatalogo();
+    if (!catalogoEnDirecto || token) void cargarBiblioteca();
+  };
   const restaurar = (evento) => { if (evento.persisted) location.reload(); };
   const intervalo = window.setInterval(renovarSiVisible, 120000);
   document.addEventListener('visibilitychange', renovarSiVisible);
-  window.addEventListener('online', cargarBiblioteca);
+  window.addEventListener('online', renovarSiVisible);
   window.addEventListener('pageshow', restaurar);
   return () => {
     window.clearInterval(intervalo);
     window.clearTimeout(vencimiento);
     document.removeEventListener('visibilitychange', renovarSiVisible);
-    window.removeEventListener('online', cargarBiblioteca);
+    window.removeEventListener('online', renovarSiVisible);
     window.removeEventListener('pageshow', restaurar);
+    detenerEscucha();
   };
 }
