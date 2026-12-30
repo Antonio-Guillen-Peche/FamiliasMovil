@@ -11,15 +11,9 @@ import {
 } from 'firebase/firestore/lite';
 import { validar, visible, aplicar, publicoDe, exige } from './nube-logica.js';
 import { AVP } from '../../almacen.js';
+import { configuracion } from './configuracion-firebase.js';
 
-export const configuracion = {
-  apiKey: 'AIzaSyCkbp490RM5LcONwe0KBjryqdUTCKgjQUE',
-  authDomain: 'familias-el-berrueco.firebaseapp.com',
-  projectId: 'familias-el-berrueco',
-  storageBucket: 'familias-el-berrueco.firebasestorage.app',
-  messagingSenderId: '181367380777',
-  appId: '1:181367380777:web:64a692cbc6d33c17b97538',
-};
+export { configuracion };
 const DOMINIO = '@cuentas.familias-el-berrueco.app';
 const app = initializeApp(configuracion);
 const auth = initializeAuth(app, { persistence: indexedDBLocalPersistence });

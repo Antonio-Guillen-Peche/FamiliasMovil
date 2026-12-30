@@ -1,5 +1,6 @@
 import { normalizar, temaDe } from '../biblioteca/Orden';
 import { Portadas } from '../biblioteca/portadas';
+import { catalogoPublico } from '../biblioteca/catalogo-publico.js';
 
 const SESSION = 'biblioteca.web.1.sesion';
 const CERRADA = 'biblioteca.web.1.cerrada';
@@ -16,6 +17,7 @@ let cliente;
 let token = '';
 let firma;
 let carga;
+let comprobacion;
 let catalogoEnDirecto = false;
 let actualizacionesEnDirecto = 0;
 let vencimiento;
@@ -192,6 +194,7 @@ async function leerFamilias(solicitud, actual) {
   if (actual !== token) return null;
   if (respuesta.status === 401) {
     cerrar('Tu sesión ha terminado. Vuelve a entrar con Familias.');
+    if (!estado.origen) void cargarBiblioteca();
     return null;
   }
   if (!respuesta.ok) throw new Error('No se pudo verificar el acceso de Familias.');
@@ -212,33 +215,51 @@ async function leerFamilias(solicitud, actual) {
   return datos;
 }
 
-async function obtenerBiblioteca() {
-  const actual = token;
-  const actualizacion = actualizacionesEnDirecto;
-  try {
-    const { catalogoPublico, solicitud } = await servicio();
-    const [exterior, familias] = await Promise.allSettled([
-      catalogoEnDirecto ? null : catalogoPublico(),
-      leerFamilias(solicitud, actual),
-    ]);
-    const datos = actual === token && familias.status === 'fulfilled' ? familias.value : null;
-    if (datos && (!estado.sesion || datos.bizum !== estado.bizum)) {
-      actualizar({ sesion: true, aviso: '', bizum: datos.bizum });
-    }
-    if (!catalogoEnDirecto && actualizacion === actualizacionesEnDirecto) {
-      if (exterior.status === 'fulfilled') {
-        if (exterior.value) ponerCatalogo(exterior.value, 'publico', 'lista');
-      } else if (datos) {
-        ponerCatalogo(datos.obras.filter((obra) => obra?.tipo === 'libro' && obra.visible !== false), 'familias', 'lista');
-      } else {
-        ponerCatalogo([], '', 'error');
+function comprobarFamilias(sesion) {
+  if (!sesion) return Promise.resolve(null);
+  if (comprobacion?.sesion === sesion) return comprobacion.resultado;
+
+  const intento = { sesion };
+  comprobacion = intento;
+  intento.resultado = servicio()
+    .then(({ solicitud }) => leerFamilias(solicitud, sesion))
+    .then((datos) => {
+      if (sesion !== token || !datos) return null;
+      if (!estado.sesion || datos.bizum !== estado.bizum) {
+        actualizar({ sesion: true, aviso: '', bizum: datos.bizum });
       }
-    }
-    if (familias.status === 'rejected' && actual === token && !estado.sesion) {
-      actualizar({ aviso: 'No se ha podido comprobar el acceso de Familias. Inténtalo de nuevo.' });
-    }
+      return datos;
+    })
+    .catch(() => {
+      if (sesion === token && !estado.sesion) {
+        actualizar({ aviso: 'No se ha podido comprobar el acceso de Familias. Inténtalo de nuevo.' });
+      }
+      return null;
+    })
+    .finally(() => {
+      if (comprobacion === intento) comprobacion = undefined;
+    });
+  return intento.resultado;
+}
+
+async function obtenerBiblioteca() {
+  const sesion = token;
+  const familias = comprobarFamilias(sesion);
+  if (catalogoEnDirecto) return;
+
+  const actualizacion = actualizacionesEnDirecto;
+  const admiteResultado = () => !catalogoEnDirecto && actualizacion === actualizacionesEnDirecto;
+  try {
+    const obras = await catalogoPublico();
+    if (admiteResultado()) ponerCatalogo(obras, 'publico', 'lista');
   } catch {
-    if (!catalogoEnDirecto && actualizacion === actualizacionesEnDirecto) ponerCatalogo([], '', 'error');
+    if (!admiteResultado()) return;
+    if (estado.fase !== 'lista') ponerCatalogo([], '', 'error');
+    void familias.then((datos) => {
+      if (!datos || sesion !== token || !admiteResultado() || estado.origen === 'publico') return;
+      const libros = datos.obras.filter((obra) => obra?.tipo === 'libro' && obra.visible !== false);
+      ponerCatalogo(libros, 'familias', 'lista');
+    });
   }
 }
 

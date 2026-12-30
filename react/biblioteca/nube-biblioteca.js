@@ -5,6 +5,9 @@ import { initializeAuth, indexedDBLocalPersistence, createUserWithEmailAndPasswo
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, writeBatch, runTransaction, Bytes } from 'firebase/firestore/lite';
 import { db as dbFamilias, cuentaActual, configuracion } from '../app/nube.js';
 import { conciliarBiblioteca, proyectarBiblioteca } from '../libros/proyeccion.js';
+import { leerObrasPublicas } from './catalogo-publico.js';
+
+export { catalogoPublico } from './catalogo-publico.js';
 
 // En el iPhone cada app instalada tiene su propia sesión. La Biblioteca canjea el
 // pase de Familias por una cuenta de lector que solo puede leer la Biblioteca.
@@ -71,13 +74,7 @@ export const paraFamilias = (c) => ({
 
 function leerCatalogoPublico(snapshot) {
   if (!snapshot.exists()) throw problema(404, 'Catálogo público no disponible.');
-  const obras = JSON.parse(snapshot.data().txt);
-  if (!Array.isArray(obras)) throw problema(503, 'Catálogo público no disponible.');
-  return obras;
-}
-
-export async function catalogoPublico() {
-  return leerCatalogoPublico(await getDoc(doc(dbPublico, 'bibliotecaPublica', 'catalogo')));
+  return leerObrasPublicas(snapshot.data().txt);
 }
 
 export async function escucharCatalogoPublico(recibir, fallar) {
