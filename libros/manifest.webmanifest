@@ -1,0 +1,17 @@
+{
+  "id": "/FamiliasMovil/libros/",
+  "name": "Biblioteca Godworker",
+  "short_name": "Biblioteca",
+  "lang": "es",
+  "description": "Libros de oración, formación cristiana y vida en familia.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151925",
+  "theme_color": "#151925",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
