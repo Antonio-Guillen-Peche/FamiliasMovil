@@ -712,4 +712,10 @@ function WebBiblioteca() {
   );
 }
 
+const esIPad = navigator.userAgent.includes('iPad') ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (esIPad && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
+  document.documentElement.dataset.ipadBiblioteca = '';
+}
+
 createRoot(document.getElementById('raiz')).render(<WebBiblioteca />);

@@ -29,12 +29,14 @@
   --tarjeta-coleccion: #242d42;
   --tarjeta-ilustracion: #364260;
   --margen: clamp(1.15rem, 5.75vw, 5.7rem);
+  --alto-fondo-estado: 0px;
+  --margen-superior-cabecera: .75rem;
   font-family: Manrope, system-ui, sans-serif;
   color: var(--tinta);
   background: var(--papel);
   font-weight: 540;
   line-height: 1.49;
-  scroll-padding-top: 1.5rem;
+  scroll-padding-top: calc(1.5rem + var(--alto-fondo-estado));
   -webkit-text-size-adjust: 100%;
 }
 
@@ -114,7 +116,7 @@ p { text-wrap: pretty; }
 }
 .saltar:focus {
   position: fixed;
-  top: 1rem;
+  top: calc(1rem + var(--alto-fondo-estado));
   left: 1rem;
   z-index: 3;
   padding: .6rem 1rem;
@@ -125,30 +127,29 @@ p { text-wrap: pretty; }
 .cabecera {
   position: relative;
   z-index: 2;
-  padding-top: calc(.75rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(var(--margen-superior-cabecera) + env(safe-area-inset-top, 0px));
   background: var(--papel);
 }
-.fondo-barra-estado { display: none; }
+/* WebKit toma el color de la barra de un fondo fijo y opaco en el borde superior. */
+.fondo-barra-estado {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 4;
+  height: var(--alto-fondo-estado);
+  background-color: var(--papel);
+  pointer-events: none;
+}
+
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone) and (any-pointer: coarse) and (orientation: portrait) {
     :root {
       --alto-fondo-estado: max(12px, env(safe-area-inset-top, 0px));
-      scroll-padding-top: calc(1.5rem + var(--alto-fondo-estado));
+      --margen-superior-cabecera: 1.25rem;
     }
-
-    /* WebKit toma el color de la barra de un fondo fijo y opaco en el borde superior. */
-    .fondo-barra-estado {
-      display: block;
-      position: fixed;
-      inset: 0 0 auto;
-      z-index: 4;
-      height: var(--alto-fondo-estado);
-      background-color: var(--papel);
-      pointer-events: none;
-    }
-
-    .cabecera { padding-top: calc(1.25rem + env(safe-area-inset-top, 0px)); }
-    .saltar:focus { top: calc(1rem + var(--alto-fondo-estado)); }
+  }
+  :root[data-ipad-biblioteca] {
+    --alto-fondo-estado: max(12px, env(safe-area-inset-top, 0px));
+    --margen-superior-cabecera: 2.75rem;
   }
 }
 .cabecera-interior {
