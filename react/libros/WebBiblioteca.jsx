@@ -318,9 +318,15 @@ function Destacado({ libro }) {
 
 function Inicio({ libros, fase, colecciones, oculto }) {
   const [filtros, cambiar] = useState(filtrosIniciales);
+  const [azar] = useState(Math.random);
   const buscar = useRef(null);
   const buscando = Boolean(filtros.texto.trim());
-  const destacado = !buscando && (libros.find((libro) => libro.portada) ?? libros[0]);
+  const lecturaDestacada = useMemo(() => {
+    const conPortada = libros.filter((libro) => libro.portada);
+    const candidatos = conPortada.length ? conPortada : libros;
+    return candidatos[Math.floor(azar * candidatos.length)];
+  }, [libros, azar]);
+  const destacado = !buscando && lecturaDestacada;
   const sugeridas = [...colecciones].sort((a, b) => {
     const primero = temasDePortada.indexOf(a.clave);
     const segundo = temasDePortada.indexOf(b.clave);
