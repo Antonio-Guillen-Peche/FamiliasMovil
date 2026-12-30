@@ -1,0 +1,12 @@
+.b-campo-tema select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: .48rem;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+}
+
+.b-campo-tema label + label {
+  margin-top: .75rem;
+}
