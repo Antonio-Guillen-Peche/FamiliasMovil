@@ -300,6 +300,14 @@ p { text-wrap: pretty; }
 }
 .recuento { color: var(--texto); margin-top: .32rem; font-size: .9rem; }
 .filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .52rem; }
+.paginacion-catalogo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-top: clamp(1.05rem, 2.2vw, 1.65rem);
+}
+.paginacion-catalogo .boton:disabled { cursor: default; }
 .busqueda, .filtro-lista {
   min-height: 2.8rem;
   min-width: 0;

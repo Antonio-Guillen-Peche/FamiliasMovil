@@ -21,6 +21,7 @@ const coleccionHref = (clave) => '#coleccion=' + encodeURIComponent(clave);
 const libroHref = (id, coleccion) => '#libro=' + encodeURIComponent(id) +
   (coleccion ? '&coleccion=' + encodeURIComponent(coleccion) : '');
 const numeroDeLibros = (total) => total === 1 ? '1 libro' : total + ' libros';
+const librosPorPagina = 12;
 const filtrosIniciales = { texto: '', tema: '', orden: 'recientes' };
 
 function Boton({ href, secundario, children, className = '', ...atributos }) {
@@ -231,32 +232,64 @@ function Estanteria({ libros, coleccion }) {
 function Catalogo({ libros, fase, colecciones, filtros, cambiar, buscar }) {
   const tema = colecciones.some((coleccion) => coleccion.clave === filtros.tema) ? filtros.tema : '';
   const visibles = librosFiltrados(libros, { ...filtros, tema });
+  const paginas = Math.max(1, Math.ceil(visibles.length / librosPorPagina));
+  const pagina = Math.min(filtros.pagina, paginas);
+  const desde = (pagina - 1) * librosPorPagina;
+  const hasta = Math.min(desde + librosPorPagina, visibles.length);
+  const recuento = paginas > 1 ? `${desde + 1}–${hasta} de ${visibles.length} libros` : numeroDeLibros(visibles.length);
   const mensaje = libros.length ? 'No hay libros que coincidan con esos filtros.' : 'Todavía no hay libros publicados.';
+
+  function cambiarPagina(numero) {
+    cambiar({ ...filtros, pagina: numero });
+  }
+
+  function pasarPagina(numero) {
+    cambiarPagina(numero);
+    const titulo = document.getElementById('titulo-catalogo');
+    titulo?.scrollIntoView();
+    titulo?.focus({ preventScroll: true });
+  }
 
   return (
     <section id="catalogo" className="catalogo" aria-labelledby="titulo-catalogo">
       <div className="cabecera-catalogo">
         <div>
           <h2 id="titulo-catalogo" tabIndex={-1}>El catálogo</h2>
-          <p id="recuento" className="recuento" role="status">{fase === 'lista' && numeroDeLibros(visibles.length)}</p>
+          <p id="recuento" className="recuento" role="status">{fase === 'lista' && recuento}</p>
         </div>
         {!!libros.length && <div className="filtros">
           <div className="filtro-lista">
             <select id="tema" aria-label="Tema" value={tema}
-              onChange={(e) => cambiar({ ...filtros, tema: e.target.value })}>
+              onChange={(e) => cambiar({ ...filtros, tema: e.target.value, pagina: 1 })}>
               <option value="">Todos los temas</option>
               {colecciones.map(({ clave, nombre }) => <option key={clave} value={clave}>{nombre}</option>)}
             </select>
           </div>
-          <OrdenLibros orden={filtros.orden} cambiar={(orden) => cambiar({ ...filtros, orden })} />
+          <OrdenLibros orden={filtros.orden} cambiar={(orden) => cambiar({ ...filtros, orden, pagina: 1 })} />
+          {paginas > 1 && <div className="filtro-lista">
+            <select id="pagina-catalogo" aria-label="Página del catálogo" value={pagina}
+              onChange={(e) => cambiarPagina(Number(e.target.value))}>
+              {Array.from({ length: paginas }, (_, i) => <option key={i + 1} value={i + 1}>
+                Página {i + 1} de {paginas}
+              </option>)}
+            </select>
+          </div>}
         </div>}
       </div>
       <EstadoCatalogo fase={fase} vacio={visibles.length ? '' : mensaje} />
       {!!(tema || filtros.texto.trim()) && <button className="enlace" type="button" onClick={() => {
-        cambiar({ ...filtros, texto: '', tema: '' });
+        cambiar({ ...filtros, texto: '', tema: '', pagina: 1 });
         buscar.current?.focus();
       }}>Quitar filtros</button>}
-      <Estanteria libros={visibles} />
+      <Estanteria libros={visibles.slice(desde, hasta)} />
+      {paginas > 1 && <nav className="paginacion-catalogo" aria-label="Paginación del catálogo">
+        <Boton secundario disabled={pagina === 1} onClick={() => pasarPagina(pagina - 1)}>
+          <span aria-hidden="true">←</span> Anterior
+        </Boton>
+        <Boton secundario disabled={pagina === paginas} onClick={() => pasarPagina(pagina + 1)}>
+          Siguiente <span aria-hidden="true">→</span>
+        </Boton>
+      </nav>}
     </section>
   );
 }
@@ -316,8 +349,8 @@ function Destacado({ libro }) {
   );
 }
 
-function Inicio({ libros, fase, colecciones, oculto }) {
-  const [filtros, cambiar] = useState(filtrosIniciales);
+function Inicio({ libros, fase, colecciones, oculto, recordarFicha }) {
+  const [filtros, cambiar] = useState({ ...filtrosIniciales, pagina: 1 });
   const [azar] = useState(Math.random);
   const buscar = useRef(null);
   const buscando = Boolean(filtros.texto.trim());
@@ -334,14 +367,14 @@ function Inicio({ libros, fase, colecciones, oculto }) {
   }).slice(0, 3);
 
   return (
-    <div hidden={oculto}>
+    <div hidden={oculto} onClick={recordarFicha}>
       <section className="entrada" id="portada" aria-labelledby="titulo">
         <div>
           <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
           <p className="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
         </div>
         {Boolean(libros.length) && <Busqueda texto={filtros.texto} buscar={buscar}
-          cambiar={(texto) => cambiar({ ...filtros, texto })} />}
+          cambiar={(texto) => cambiar({ ...filtros, texto, pagina: 1 })} />}
       </section>
       <div className={destacado ? 'escaparate con-destacado' : 'escaparate'}>
         {!buscando && sugeridas.length > 0 && <section className="colecciones-portada" aria-labelledby="titulo-colecciones-portada">
@@ -589,6 +622,7 @@ function WebBiblioteca() {
   const coleccion = colecciones.find((grupo) => grupo.clave === claveColeccion);
   const coleccionDeFicha = libro && coleccion?.obras.includes(libro) ? coleccion : undefined;
   const hashAnterior = useRef('');
+  const posicionCatalogo = useRef(null);
 
   useEffect(() => {
     const cambiarRuta = () => navegar(location.hash);
@@ -608,6 +642,15 @@ function WebBiblioteca() {
   useEffect(() => {
     const previo = hashAnterior.current;
     hashAnterior.current = hash;
+    const regreso = posicionCatalogo.current;
+    if (regreso && regreso.ficha === previo && (!hash || hash === '#catalogo')) {
+      const cuadro = requestAnimationFrame(() => {
+        const enlace = regreso.enlace.isConnected ? regreso.enlace : document.getElementById('titulo-catalogo');
+        enlace?.focus({ preventScroll: true });
+        window.scrollTo(0, regreso.posicion);
+      });
+      return () => cancelAnimationFrame(cuadro);
+    }
     if (rutaColeccion || directorio) {
       const pagina = directorio ? 'colecciones' : 'coleccion';
       window.scrollTo(0, 0);
@@ -619,6 +662,13 @@ function WebBiblioteca() {
       window.scrollTo(0, 0);
     }
   }, [hash, rutaColeccion, directorio]);
+
+  function recordarFicha(evento) {
+    if (evento.defaultPrevented || evento.button !== 0 ||
+      evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+    const enlace = evento.target.closest?.('a[href^="#libro="]');
+    if (enlace) posicionCatalogo.current = { enlace, ficha: enlace.hash, posicion: window.scrollY };
+  }
 
   function salir() {
     cerrarSesion();
@@ -642,7 +692,8 @@ function WebBiblioteca() {
       <Cabecera sesion={sesion} entrando={entrando} salir={salir} noche={noche} cambiarTema={cambiarTema} />
       <main id="contenido" className="ancho">
         {mensaje && <p className="aviso" role="status">{mensaje}</p>}
-        <Inicio libros={libros} fase={fase} colecciones={colecciones} oculto={Boolean(libro || rutaColeccion || directorio)} />
+        <Inicio libros={libros} fase={fase} colecciones={colecciones}
+          oculto={Boolean(libro || rutaColeccion || directorio)} recordarFicha={recordarFicha} />
         {directorio && <DirectorioColecciones colecciones={colecciones} fase={fase} />}
         {(rutaColeccion || coleccionDeFicha) && <PaginaColeccion key={claveColeccion}
           coleccion={coleccion} fase={fase} oculta={!rutaColeccion} />}
