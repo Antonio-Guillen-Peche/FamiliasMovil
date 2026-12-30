@@ -147,7 +147,7 @@ p { text-wrap: pretty; }
       pointer-events: none;
     }
 
-    .cabecera { padding-top: calc(2.75rem + env(safe-area-inset-top, 0px)); }
+    .cabecera { padding-top: calc(1.25rem + env(safe-area-inset-top, 0px)); }
     .saltar:focus { top: calc(1rem + var(--alto-fondo-estado)); }
   }
 }
