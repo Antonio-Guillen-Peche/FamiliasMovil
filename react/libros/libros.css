@@ -155,7 +155,7 @@ p { text-wrap: pretty; }
   line-height: 1.2;
   white-space: nowrap;
 }
-.marca img { width: clamp(3.25rem, 4.65vw, 4rem); height: auto; }
+.marca img { width: 3rem; height: auto; }
 .cabecera-controles { position: relative; display: flex; align-items: center; gap: clamp(.55rem, 1.25vw, 1.1rem); }
 .navegacion { display: flex; align-items: center; gap: .45rem; }
 .navegacion a:not(.boton), .salir {
