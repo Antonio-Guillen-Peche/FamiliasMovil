@@ -128,6 +128,29 @@ p { text-wrap: pretty; }
   padding-top: calc(.75rem + env(safe-area-inset-top, 0px));
   background: var(--papel);
 }
+.fondo-barra-estado { display: none; }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (any-pointer: coarse) and (orientation: portrait) {
+    :root {
+      --alto-fondo-estado: max(12px, env(safe-area-inset-top, 0px));
+      scroll-padding-top: calc(1.5rem + var(--alto-fondo-estado));
+    }
+
+    /* WebKit toma el color de la barra de un fondo fijo y opaco en el borde superior. */
+    .fondo-barra-estado {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 4;
+      height: var(--alto-fondo-estado);
+      background-color: var(--papel);
+      pointer-events: none;
+    }
+
+    .cabecera { padding-top: calc(2.75rem + env(safe-area-inset-top, 0px)); }
+    .saltar:focus { top: calc(1rem + var(--alto-fondo-estado)); }
+  }
+}
 .cabecera-interior {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
@@ -143,7 +166,7 @@ p { text-wrap: pretty; }
 }
 .marca {
   display: inline-grid;
-  justify-items: center;
+  justify-items: start;
   justify-self: start;
   max-width: 100%;
   gap: .3rem;
@@ -155,7 +178,7 @@ p { text-wrap: pretty; }
   line-height: 1.2;
   white-space: nowrap;
 }
-.marca img { width: 3rem; height: auto; }
+.marca img { width: 2.5rem; height: auto; }
 .cabecera-controles { position: relative; display: flex; align-items: center; gap: clamp(.55rem, 1.25vw, 1.1rem); }
 .navegacion { display: flex; align-items: center; gap: .45rem; }
 .navegacion a:not(.boton), .salir {
