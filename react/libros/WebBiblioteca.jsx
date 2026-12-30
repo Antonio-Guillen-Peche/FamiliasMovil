@@ -6,7 +6,8 @@ import {
   album, alfabeto, cargarBiblioteca, cerrarSesion, claveDeCubierta, entrarConFamilias,
   estadoBiblioteca, guardarLibro, iniciarBiblioteca, leerCubierta, leerPdf, suscribir,
 } from './libros';
-import marca from './godworker.svg';
+import marcaBerrueco from '../biblioteca/public/marca.svg';
+import marcaBerruecoNoche from './berrueco-noche.svg';
 import bizum from './bizum.svg';
 import { guardarTema, temaInicial } from './tema';
 import './libros.css';
@@ -81,9 +82,9 @@ function Cabecera({ sesion, entrando, salir, noche, cambiarTema }) {
   return (
     <header className="cabecera">
       <div className="ancho cabecera-interior">
-        <a className="marca" href="./" aria-label="Biblioteca Godworker, inicio">
-          <img src={marca} width="38" height="38" alt="" />
-          <span className="marca-texto">Godworker<small lang="en">Growing in Faith</small></span>
+        <a className="marca" href="./" aria-label="Inicio de la Biblioteca, El Berrueco by Godworker">
+          <img src={noche ? marcaBerruecoNoche : marcaBerrueco} width="100" height="125" alt="" />
+          <span lang="en">by Godworker</span>
         </a>
         <div className="cabecera-controles" ref={controles} onBlur={(evento) => {
           if (!evento.currentTarget.contains(evento.relatedTarget)) abrirMenu(false);

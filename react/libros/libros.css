@@ -142,25 +142,20 @@ p { text-wrap: pretty; }
   gap: .75rem 1.25rem;
 }
 .marca {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  justify-items: center;
   justify-self: start;
   max-width: 100%;
-  min-height: 2.75rem;
-  gap: .35em;
-  font-size: clamp(1.55rem, 2.1vw, 1.93rem);
-  font-weight: 800;
-  letter-spacing: -.055em;
-}
-.marca img { flex: none; width: 1.8em; height: auto; }
-.marca-texto { display: grid; gap: .12em; line-height: 1.04; white-space: nowrap; }
-.marca-texto small {
+  gap: .3rem;
+  padding-block: .2rem;
   color: var(--texto);
-  font-size: clamp(.65rem, .46em, .75rem);
-  font-weight: 650;
+  font-size: .75rem;
+  font-weight: 700;
   letter-spacing: .015em;
   line-height: 1.2;
+  white-space: nowrap;
 }
+.marca img { width: clamp(3.25rem, 4.65vw, 4rem); height: auto; }
 .cabecera-controles { position: relative; display: flex; align-items: center; gap: clamp(.55rem, 1.25vw, 1.1rem); }
 .navegacion { display: flex; align-items: center; gap: .45rem; }
 .navegacion a:not(.boton), .salir {
@@ -596,7 +591,6 @@ p { text-wrap: pretty; }
 }
 @media (max-width: 43.99rem) {
   .cabecera-interior { min-height: 4.4rem; }
-  .marca { font-size: clamp(1.235rem, 5.25vw, 1.53rem); gap: .31em; }
 }
 @media (max-width: 47rem) {
   .cabecera-controles { gap: .42rem; }
