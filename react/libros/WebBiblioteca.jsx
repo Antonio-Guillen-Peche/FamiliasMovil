@@ -15,6 +15,7 @@ const tiempoParaDios = 'https://antonio-guillen-peche.github.io/esencial-web/';
 const sinTema = 'Sin clasificar';
 const temasDePortada = ['la pregunta', 'conocer la fe', 'empezar a rezar'];
 const ilustraciones = import.meta.glob('./ilustraciones/*.webp', { eager: true, query: '?url', import: 'default' });
+const cabeceras = import.meta.glob('./cabeceras/*.webp', { eager: true, query: '?url', import: 'default' });
 
 const coleccionHref = (clave) => '#coleccion=' + encodeURIComponent(clave);
 const libroHref = (id, coleccion) => '#libro=' + encodeURIComponent(id) +
@@ -263,13 +264,17 @@ function Catalogo({ libros, fase, colecciones, filtros, cambiar, buscar }) {
 function ArteColeccion({ coleccion, cabecera = false }) {
   const archivo = coleccion.clave.replaceAll(' ', '-');
   const src = ilustraciones[`./ilustraciones/${archivo}.webp`];
+  const panoramica = cabecera && cabeceras[`./cabeceras/${archivo}.webp`];
   const portada = !src && coleccion.obras.find((obra) => obra.portada);
   if (!src && !portada && cabecera) return null;
+  const imagen = src && <img src={src} width="720" height="720" loading={cabecera ? 'eager' : 'lazy'} decoding="async" alt="" />;
 
   return (
-    <div className="coleccion-ilustracion" aria-hidden="true">
-      {src ? <img src={src} width="720" height="720" loading={cabecera ? 'eager' : 'lazy'} decoding="async" alt="" /> :
-        portada && <Cubierta libro={portada} />}
+    <div className={'coleccion-ilustracion' + (panoramica ? ' coleccion-panoramica' : '')} aria-hidden="true">
+      {panoramica ? <picture>
+        <source media="(min-width: 700px)" srcSet={panoramica} />
+        {imagen}
+      </picture> : imagen || (portada && <Cubierta libro={portada} />)}
     </div>
   );
 }
