@@ -1,0 +1,6 @@
+/* El título de portada ya lleva su punto en el HTML. */
+#contenido :is(h1, h2, h3):not(#titulo)::after {
+  content: ".";
+  content: "." / "";
+  color: var(--oro);
+}
