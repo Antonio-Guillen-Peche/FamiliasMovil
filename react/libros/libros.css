@@ -196,6 +196,11 @@ p { text-wrap: pretty; }
   letter-spacing: -.068em;
 }
 .entrada h1 span { color: var(--oro); }
+#contenido :is(h1, h2, h3):not(#titulo)::after {
+  content: ".";
+  content: "." / "";
+  color: var(--oro);
+}
 .entradilla {
   max-width: 36rem;
   margin-top: .72rem;
