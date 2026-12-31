@@ -1,6 +1,7 @@
 import { cambiar } from './transiciones';
 import { prepararFechas } from './fechas';
 import { crearEdicionPeriodo } from './periodo.js';
+import { crearActualizacionGrupo } from './actualizacion-grupo.js';
 import { ordenarAvisos, proximoEncuentro } from './tablon-v3.js';
 import { actualizar } from '../../sincronizacion.js';
 import { IC } from '../../iconos.js';
@@ -18,6 +19,7 @@ import {
   abrirAnterior,
   prepararAcceso,
   pedir,
+  escucharGrupo,
 } from './acceso.js';
 import {
   ADMIN,
@@ -50,13 +52,12 @@ import {
   fmtDia,
   fmtDT,
   ymd,
-  fechaLarga,
 } from '../../utilidades.js';
 import { crearFichas } from '../../fichas.js';
 import { crearAvisos } from '../../avisos.js';
 import './coches.css';
 import { crearColegio } from '../../colegio.js';
-import { crearActividades, diaSesion, charlasPorDia, editarCharla, responderCharla } from '../../actividades.js';
+import { crearActividades, diaSesion, charlasPorDia, temaSesion, editarCharla, responderCharla } from '../../actividades.js';
 import { crearAgenda } from '../../agenda.js';
 import { resumenCelebraciones, listaCelebracion } from './celebraciones.js';
 import './celebraciones.css';
@@ -70,6 +71,7 @@ if (INDIVIDUAL) {
   Object.assign(ST, servidor);
   prepararAcceso(DEV, () => {
     const alAbrir = !S.data;
+    actualizacionGrupo.detener();
     revision++;
     S.data = null;
     S.fam = null;
@@ -168,6 +170,25 @@ function limpia(d) {
 }
 let revision = 0;
 let diaLeido = hoyStr();
+const actualizacionGrupo = crearActualizacionGrupo({
+  conectar(token, recibir, fallar) {
+    if (!DEMO) return escucharGrupo(token, recibir, fallar);
+    const cambio = (evento) => {
+      if (evento.key !== DM.k) return;
+      const ficha = DM.db()['datos.json'];
+      if (ficha) recibir('d' + ficha.v);
+    };
+    window.addEventListener('storage', cambio);
+    return () => window.removeEventListener('storage', cambio);
+  },
+  disponible: () => !S.cargando && !pendientes && !editando() && !document.hidden,
+  versionActual: () => S.sha,
+  leer: () => cargar(),
+});
+function sincronizarEscucha() {
+  const activa = (DEMO || INDIVIDUAL) && S.data && !desdeTienda && !document.hidden;
+  actualizacionGrupo.iniciar(activa ? S.token : null);
+}
 function editando() {
   return !!(
     S.form ||
@@ -184,6 +205,8 @@ function registrarCambio(e) {
 }
 document.addEventListener('input', registrarCambio);
 document.addEventListener('change', registrarCambio);
+document.addEventListener('focusout', () => queueMicrotask(actualizacionGrupo.reanudar));
+document.addEventListener('close', () => queueMicrotask(actualizacionGrupo.reanudar), true);
 async function cargar(forzar = false) {
   // El servidor valida la sesión al expedir el pase. Biblioteca no necesita fichas.
   if (soloBiblioteca) return;
@@ -219,7 +242,7 @@ async function cargar(forzar = false) {
         pinta();
       }
       estado('');
-      return;
+      return true;
     }
     const datos = inicial ? r.datos : JSON.parse(r.txt);
     if (!Array.isArray(datos?.familias)) throw new Error('formato');
@@ -242,6 +265,7 @@ async function cargar(forzar = false) {
     guardarDatos();
     recuperandoSesion = false;
     estado('');
+    return true;
   } catch (e) {
     if (inicio !== revision) return;
     if (inicial && S.data) {
@@ -265,6 +289,7 @@ async function cargar(forzar = false) {
     if (S.data && !e.permiso) estado('off');
   } finally {
     S.cargando = false;
+    queueMicrotask(actualizacionGrupo.reanudar);
   }
 }
 
@@ -293,6 +318,7 @@ function estado(q) {
 }
 window.addEventListener('online', function () {
   estado('');
+  sincronizarEscucha();
   cargar();
 });
 window.addEventListener('offline', function () {
@@ -413,6 +439,7 @@ function quitaToast() {
   if (el) el.remove();
 }
 window.addEventListener('pagehide', function () {
+  actualizacionGrupo.detener();
   if (undoFn) undoFn.commit();
 });
 document.addEventListener('visibilitychange', function () {
@@ -488,6 +515,67 @@ function famNombre(id) {
   })[0];
   return f ? f.nombre : '';
 }
+function eventosDeInicio(calendario) {
+  const tipos = { p: 'plan', a: 'aviso', h: 'charla', o: 'turno' };
+  return Object.fromEntries(Object.entries(calendario).map(([dia, lista]) => [
+    dia, lista.flatMap(({ t, x, h }) => {
+      if (t === 'h') return x.ses.map((sesion) => ({
+        id: x.id, hora: sesion.hora || '', titulo: temaSesion(x, sesion),
+        detalle: [sesion.g === 't' ? 'Charla conjunta' : 'Charla · ' + GRUPO[sesion.g],
+          sesion.casa ? 'En casa de ' + famNombre(sesion.casa) : sesion.lugar].filter(Boolean).join(' · '),
+        accion: 'det', tipo: 'charla', dia,
+      }));
+      if (t === 'c' || t === 'b') return [{
+        id: t + x.nombre, hora: '', titulo: (t === 'c' ? 'Cumpleaños de ' : 'Aniversario de ') + x.nombre,
+        detalle: t === 'c' ? x.fam : '', accion: 'dia', dia,
+      }];
+      return [{
+        id: x.id, hora: h || '', titulo: x.titulo,
+        detalle: x.lugar || x.donde || (t === 'o' ? 'Turno de oración' : t === 'p' ? 'Plan' : 'Aviso'),
+        accion: 'det', tipo: tipos[t], dia,
+      }];
+    }),
+  ]));
+}
+
+function panelDeGrupo(avisos, charlas, encuestas, fecha) {
+  const familias = S.data.familias || [];
+  const pendientes = [];
+  for (const aviso of avisos) {
+    if (!aviso.asistencia || !sigueEnAgenda(aviso, fecha)) continue;
+    const n = familias.filter(({ id }) => !aviso.asis?.[id]).length;
+    if (n) pendientes.push({
+      id: aviso.id, titulo: aviso.titulo, detalle: n === 1 ? '1 familia por responder' : n + ' familias por responder',
+      fecha: aviso.cuando, etiqueta: 'Ver respuestas', accion: 'det', tipo: 'aviso',
+    });
+  }
+  for (const charla of charlas) {
+    const sinLugar = charla.ses.filter((sesion) => !sesion.casa && !sesion.lugar);
+    if (sinLugar.length) pendientes.push({
+      id: charla.id, titulo: sinLugar.length === 1 ? temaSesion(charla, sinLugar[0]) : charla.titulo,
+      detalle: sinLugar.length === 1 ? 'Falta indicar el lugar' : 'Falta indicar el lugar de las sesiones',
+      fecha: charla.dia, etiqueta: 'Editar charla', accion: 'form', valor: 'charla:' + charla.id, tipo: 'charla',
+    });
+  }
+  for (const encuesta of encuestas) {
+    if (encuesta.cerrada) continue;
+    const n = familias.filter(({ id }) => Object.hasOwn(encuesta.votos || {}, id)).length;
+    if (n < familias.length) pendientes.push({
+      id: encuesta.id, titulo: encuesta.preg, detalle: 'Han votado ' + n + ' de ' + familias.length,
+      fecha: '', etiqueta: 'Ver encuesta', accion: 'det', tipo: 'enc',
+    });
+  }
+  pendientes.sort((a, b) => (a.fecha || '9999').localeCompare(b.fecha || '9999'));
+  const primera = charlas[0];
+  const prox = primera ? {
+    id: primera.id, dia: primera.dia, titulo: temaSesion(primera, primera.ses[0]),
+    detalle: primera.ses[0].hora ? fmtDT(primera.dia + 'T' + primera.ses[0].hora) : fmtDia(parseLocal(primera.dia + 'T12:00')),
+  } : null;
+  return { pendientes, prox };
+}
+function sigueEnAgenda(aviso, desde) {
+  return aviso.cuando && aviso.cuando >= desde.slice(0, aviso.cuando.includes('T') ? 16 : 10);
+}
 function pinta(destinoY) {
   if (!publicar) return;
   reiniciarNinos();
@@ -518,8 +606,10 @@ function pinta(destinoY) {
         : S.det
           ? 'detalle'
           : S.vista;
+  const enInicio = view === 'tablon' && inside && !S.form && !desdeTienda;
+  const agendaInicio = enInicio && !ADMIN ? eventosAgenda() : null;
   const sections = {
-    tablon: vTablon,
+    tablon: () => vTablon(agendaInicio),
     oracion: vOracion,
     charlas: vCharlas,
     planes: vPlanes,
@@ -557,10 +647,13 @@ function pinta(destinoY) {
 
   // El estado de autenticación y los datos del grupo se quedan en el controlador.
   // La vista solo recibe lo que debe mostrar, nunca la credencial de GitHub.
-  const enInicio = view === 'tablon' && inside && !S.form;
   const ahora = new Date();
   const horaLocal = ymd(ahora) + 'T' + p2(ahora.getHours()) + ':' + p2(ahora.getMinutes());
-  const siguiente = enInicio && !ADMIN ? proximoEncuentro(data.tablon, horaLocal) : null;
+  const avisosInicio = enInicio ? ordenarAvisos(data.tablon) : [];
+  const pendiente = !agendaInicio ? null : avisosInicio.filter((t) =>
+    t.asistencia && sigueEnAgenda(t, horaLocal) && !t.asis?.[S.fam]
+  ).sort((a, b) => a.cuando.localeCompare(b.cuando))[0];
+  const siguiente = agendaInicio ? pendiente || proximoEncuentro(avisosInicio, horaLocal) : null;
   publicar({
     view,
     title,
@@ -568,17 +661,19 @@ function pinta(destinoY) {
     section: S.vista,
     sub: ADMIN ? 'Administración' : famNombre(S.fam),
     group: data?.grupo || 'Familias',
-    day: fechaLarga(),
     encuentro: siguiente ? {
       id: siguiente.id,
       titulo: siguiente.titulo,
-      dia: siguiente.cuando.slice(8, 10),
-      mes: MES[Number(siguiente.cuando.slice(5, 7)) - 1].slice(0, 3),
-      fecha: fmtDT(siguiente.cuando),
+      fecha: fmtDT(siguiente.cuando) || fmtDia(parseLocal(siguiente.cuando.slice(0, 10) + 'T12:00')),
       lugar: siguiente.lugar || '',
+      pendiente: Boolean(pendiente),
     } : null,
-    resumenAdmin: enInicio && ADMIN ? { familias: (data.familias || []).length } : null,
-    avisosAdmin: enInicio && ADMIN ? ordenarAvisos(data.tablon).map((aviso) => ({
+    agendaInicio: agendaInicio ? {
+      hoy: ymd(ahora), eventos: eventosDeInicio(agendaInicio), trayectos: trayectosAgenda,
+      avisos: avisosInicio.length,
+    } : null,
+    resumenAdmin: enInicio && ADMIN ? panelDeGrupo(avisosInicio, charlasProx(), data.encuestas || [], horaLocal) : null,
+    avisosAdmin: enInicio && ADMIN ? avisosInicio.map((aviso) => ({
       id: aviso.id,
       titulo: aviso.titulo,
       texto: aviso.texto || '',
@@ -594,7 +689,6 @@ function pinta(destinoY) {
       view === 'elegir' || (ADMIN && inside && ['familias', 'ajustes'].includes(view))
         ? (data.familias || []).map(({ id, nombre }) => ({ id, nombre }))
         : [],
-    school: inside && !ADMIN && coleOn(),
     tabs: TABS.map(([id, label, svg]) => ({
       id,
       label,
@@ -612,6 +706,8 @@ function pinta(destinoY) {
   periodo?.montar(main.querySelector('form[data-f=libre]'));
   prepararFechas(main);
   window.scrollTo(0, Number.isFinite(destinoY) ? destinoY : y);
+  sincronizarEscucha();
+  queueMicrotask(actualizacionGrupo.reanudar);
 }
 /* ---------- ayudas de fecha, calendario y compartir ---------- */
 
@@ -935,7 +1031,7 @@ function filaEnc(e) {
     '</small></span><span class="ch"></span></button>'
   );
 }
-function vTablon() {
+function vTablon(agenda) {
   var L = ordenarAvisos(S.data.tablon);
   var E = (S.data.encuestas || []).slice().sort(function (a, b) {
     return (a.cerrada ? 1 : 0) - (b.cerrada ? 1 : 0) || b.fecha - a.fecha;
@@ -943,19 +1039,7 @@ function vTablon() {
 
   var h = bannerAvisos();
   if (ADMIN) return h + felicitacionHoy() + inicioAdmin(L, E);
-  const ev = eventosAgenda(), hs = hoyStr();
-  h += resumenCelebraciones(ev, hs);
-  h += bloqueColeHoy();
-  var P = pendientesFam();
-  h +=
-    '<h2 class="lh">Pendiente para vosotros' +
-    (P.length ? ' · ' + P.length : '') +
-    '</h2>' +
-    (P.length
-      ? '<div class="list">' + P.map(filaDet).join('') + '</div>'
-      : '<div class="card todo"><span class="pic">' +
-        IC.ok +
-        '</span>Nada pendiente por ahora</div>');
+  h += '<section id="avisos-inicio-v3" tabindex="-1"><h2 class="lh">Avisos del grupo</h2>';
   var Fj = L.filter(function (t) {
       return t.fijado;
     }),
@@ -963,14 +1047,14 @@ function vTablon() {
       return !t.fijado;
     });
   if (Fj.length) {
-    h += '<h2 class="lh">Lo importante</h2>';
+    h += '<h3 class="lh">Fijados</h3>';
     Fj.forEach(function (t) {
       h += tarjetaCorta(t);
     });
   }
   if (Ot.length) {
     var mx = S.todosAv ? Ot.length : 3;
-    h += '<h2 class="lh">Avisos · ' + Ot.length + '</h2>';
+    if (Fj.length) h += '<h3 class="lh">Otros avisos</h3>';
     Ot.slice(0, mx).forEach(function (t) {
       h += tarjetaCorta(t);
     });
@@ -982,7 +1066,14 @@ function vTablon() {
   }
   if (!L.length)
     h +=
-      '<div class="empty"><b>Sin avisos por ahora</b><p>Aquí aparecerán los avisos, encuentros y charlas del grupo.</p></div>';
+      '<div class="empty"><b>Sin avisos por ahora</b></div>';
+  h += '</section>';
+  const P = pendientesFam();
+  if (P.length) {
+    h += '<details class="inicio-v3-otras"><summary>Pendiente para vosotros <b>' + P.length +
+      '</b></summary><div class="list">' + P.map(filaDet).join('') + '</div></details>';
+  }
+  h += resumenCelebraciones(agenda || eventosAgenda(), hoyStr());
   h += '<h2 class="lh">Encuestas</h2>' + formEncuesta();
   if (E.length)
     h +=
@@ -996,39 +1087,10 @@ function vTablon() {
         : '');
   else if (S.form !== 'encuesta')
     h += '<p class="hint enc0">Para decidir entre todos un día, un sitio o lo que haga falta.</p>';
-  var filas = '',
-    n = 0;
-  var hd = new Date(),
-    lim = function (dias) {
-      return ymd(new Date(hd.getFullYear(), hd.getMonth(), hd.getDate() + dias));
-    },
-    k60 = lim(60),
-    k30 = lim(30);
-  Object.keys(ev)
-    .filter(function (k) {
-      return k >= hs && k <= k60;
-    })
-    .sort()
-    .forEach(function (k) {
-      ev[k].forEach(function (e) {
-        if ((e.t === 'c' || e.t === 'b') && (k === hs || k > k30)) return;
-        if (n < 5) {
-          filas += filaAgenda(k, e);
-          n++;
-        }
-      });
-    });
-  h +=
-    '<h2 class="lh">Próximamente</h2>' +
-    (filas
-      ? '<div class="list">' +
-        filas +
-        '</div><p class="foot"><a href="#" data-a="det" data-t="agenda">Ver el calendario</a></p>'
-      : '<div class="empty"><p>No hay nada previsto.</p><button class="btn" data-a="ir" data-v="planes">Ver o proponer planes</button></div>');
   return h;
 }
 function inicioAdmin(L, E) {
-  var h = '<section data-avisos-admin></section>',
+  var h = '',
     hs = hoyStr(),
     pr = L.filter(function (t) {
       return t.cuando && t.cuando.slice(0, 10) >= hs;
@@ -1111,15 +1173,11 @@ function inicioAdmin(L, E) {
   else if (S.form === 'turnoor') h += formTurnoOr();
   else
     h +=
-      '<h2 class="lh">Crear</h2><div class="crear"><button class="btn add" data-a="nueva-familia">' +
-      IC.fams +
-      'Nueva familia</button>' +
+      '<h2 class="lh">Herramientas del grupo</h2><div class="crear">' +
       fE +
-      '<button class="btn add sec" data-a="form" data-v="charla">' +
+      '<button class="btn add sec" data-a="form" data-v="turnoor">' +
       IC.mas +
-      'Nueva charla</button><button class="btn add sec" data-a="form" data-v="turnoor">' +
-      IC.mas +
-      'Nuevo turno</button></div>';
+      'Nuevo turno</button><button class="btn add sec" data-a="qr">' + IC.qr + 'Código QR</button></div>';
   var CP = charlasProx();
   if (CP.length) {
     h += '<h2 class="lh">Próximas charlas · ' + CP.length + '</h2>';
@@ -3009,7 +3067,7 @@ const {
   diaDe,
   pendientesCole,
   coleOn,
-  bloqueColeHoy,
+  trayectosAgenda,
   segPlanes,
   vColegio,
   coleN,
@@ -3061,7 +3119,7 @@ const {
   tarjetaAviso,
   diaDe,
 });
-const { vPlanes, vAgenda, proximos, eventosAgenda, filaAgenda, tarjetaPlan, totalPlan } =
+const { vPlanes, vAgenda, proximos, eventosAgenda, tarjetaPlan, totalPlan } =
   crearAgenda({
     S,
     famNombre,
@@ -3256,6 +3314,7 @@ export async function iniciar(render) {
   }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') sinGlobo();
+    sincronizarEscucha();
     refrescar();
   });
   // Iniciar la petición antes de montar la primera vista en React.

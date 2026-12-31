@@ -474,6 +474,25 @@ export function crearColegio({
     return filas ? `<h2 class="lh">Colegio · ${esc(diaRel(k))}</h2><button class="card colhoy" data-a="cviaje" data-d="${k}">
       ${filas}<span class="chv">Ver los viajes ›</span></button>` : '';
   }
+  function trayectosAgenda(k) {
+    if (!coleOn() || ADMIN || !S.fam || libreDe(k)) return [];
+    const mios = misNinos();
+    return ['l', 'r'].flatMap((s) => {
+      const { va, car } = calculo(k + s);
+      const viajan = mios.filter((n) => va[n.k]);
+      const propios = viajan.filter((n) => va[n.k] === S.fam).length;
+      const externos = (car[S.fam] || []).length - propios;
+      if (!viajan.length && externos <= 0) return [];
+      const fuera = viajan.length - propios;
+      const texto = [
+        propios && (fuera ? propios + ' con vosotros' : s === 'l' ? 'Lleváis a vuestros hijos' : 'Recogéis a vuestros hijos'),
+        fuera && (fuera === 1 ? '1 con otra familia' : fuera + ' con otras familias'),
+        externos > 0 && ('También lleváis a ' + externos + (externos === 1 ? ' de otra familia' : ' de otras familias')),
+      ].filter(Boolean).join(' · ');
+      return [{ id: 'cole-' + s, hora: hSlot(k, s), titulo: s === 'l' ? 'Ida al colegio' : 'Recogida del colegio',
+        detalle: texto, accion: 'cviaje', dia: k }];
+    });
+  }
   function pendientesCole(P) {
     if (!coleOn() || !S.fam) return;
     for (const {key, p, x} of solicitudes()) {
@@ -666,6 +685,7 @@ export function crearColegio({
     pendientesCole,
     coleOn,
     bloqueColeHoy,
+    trayectosAgenda,
     segPlanes,
     vColegio,
     coleN,

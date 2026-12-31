@@ -1,3 +1,17 @@
+import { parseLocal, ymd } from '../../utilidades.js';
+
+export function desplazarDia(fecha, dias) {
+  const dia = parseLocal(fecha + 'T12:00');
+  dia.setDate(dia.getDate() + dias);
+  return ymd(dia);
+}
+
+export function diasSemana(fecha) {
+  const d = parseLocal(fecha + 'T12:00');
+  const lunes = desplazarDia(fecha, -((d.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => desplazarDia(lunes, i));
+}
+
 function claveBusqueda(texto = '') {
   return texto.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 }

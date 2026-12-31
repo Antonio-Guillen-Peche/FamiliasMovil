@@ -14,6 +14,9 @@ import './copias.css';
 import { Icono } from './plantillas';
 import { usePreferencias } from './preferencias';
 import type { AvisoAdmin } from './AvisosAdmin';
+import {
+  InicioFamilias, InicioAdministracion, type AgendaInicio, type EncuentroInicio, type ResumenAdmin,
+} from './InicioV3';
 
 type Familia = { id: string; nombre: string };
 type Pestana = { id: string; label: string; svg: string; count: number };
@@ -24,12 +27,11 @@ export type Pantalla = {
   section: string;
   sub: string;
   group: string;
-  day: string;
-  encuentro: { id: string; titulo: string; dia: string; mes: string; fecha: string; lugar: string } | null;
-  resumenAdmin: { familias: number } | null;
+  encuentro: EncuentroInicio | null;
+  agendaInicio: AgendaInicio | null;
+  resumenAdmin: ResumenAdmin | null;
   avisosAdmin: AvisoAdmin[];
   families: Familia[];
-  school: boolean;
   tabs: Pestana[];
   html: string;
   form: string | null;
@@ -67,12 +69,14 @@ function Cabecera({
   aspecto: () => void;
 }) {
   const volver = !!formulario || m.view === 'detalle';
+  const inicio = !volver && m.inside && m.view === 'tablon';
   const portada = !volver && (!m.inside || m.view === 'tablon');
   const texto = formulario || m.title;
   return (
     <header className="bar" id="barra">
       <div className={volver ? 'barra atras' : 'barra'}>
         <span className="back">
+          {inicio && <span className="marca-inicio-v3">{marca}</span>}
           {volver && (
             <button className="volver" data-a={formulario ? 'form-cerrar' : 'det-cerrar'}>
               {!formulario && (
@@ -84,7 +88,12 @@ function Cabecera({
             </button>
           )}
         </span>
-        {portada ? (
+        {inicio ? (
+          <span className="bt dos titulo-inicio-v3">
+            <span>{ADMIN ? 'Administración' : 'Familias'}</span>
+            {!ADMIN && <small>{m.sub}</small>}
+          </span>
+        ) : portada ? (
           <span className="bt marca">
             {marca}
             <span>Familias{m.inside && <small>{m.sub}</small>}</span>
@@ -320,78 +329,6 @@ function Elegir({ m }: { m: Pantalla }) {
   );
 }
 
-function Portada({ m }: { m: Pantalla }) {
-  return (
-    <section className="portada portada-v3" aria-labelledby="grupo">
-      <p>
-        <Icono svg={IC.cal} />
-        {m.day}
-      </p>
-      <h1 id="grupo">{m.group}</h1>
-      {m.encuentro && (
-        <button className="encuentro-v3" type="button" data-a="det" data-t="aviso" data-id={m.encuentro.id}>
-          <span className="portada-v3-imagen" aria-hidden="true" />
-          <span className="encuentro-v3-contenido">
-            <span className="encuentro-v3-dia" aria-hidden="true">
-              <b>{m.encuentro.dia}</b><span>{m.encuentro.mes}</span>
-            </span>
-            <span className="encuentro-v3-texto">
-              <span>Próximo encuentro</span>
-              <b>{m.encuentro.titulo}</b>
-              <span>{m.encuentro.fecha}</span>
-              {m.encuentro.lugar && <span>{m.encuentro.lugar}</span>}
-            </span>
-            <span className="ch" aria-hidden="true" />
-          </span>
-        </button>
-      )}
-      {!ADMIN && !m.encuentro && <div className="portada-v3-imagen" aria-hidden="true" />}
-      <div className="rapidos">
-        {ADMIN ? (
-          <>
-            <button className="portada-v3-primaria" data-a="form" data-v="aviso">
-              <Icono svg={IC.mas} />
-              Nuevo aviso
-            </button>
-            <button data-a="qr">
-              <Icono svg={IC.qr} />
-              Código QR
-            </button>
-          </>
-        ) : (
-          <>
-            <button data-a="det" data-t="agenda">
-              <Icono svg={IC.cal} />
-              Calendario
-            </button>
-            {m.school ? (
-              <button data-a="abrir-cole">
-                <Icono svg={IC.coche} />
-                Colegio
-              </button>
-            ) : (
-              <button data-a="ir" data-v="charlas">
-                <Icono svg={IC.charla} />
-                Charlas
-              </button>
-            )}
-          </>
-        )}
-      </div>
-      {m.resumenAdmin && (
-        <div className="gestion-v3">
-          <button type="button" data-a="ir" data-v="familias">
-            <b><Icono svg={IC.fams} />Familias</b>
-            <small>{m.resumenAdmin.familias} {m.resumenAdmin.familias === 1 ? 'ficha' : 'fichas'} del grupo</small>
-          </button>
-          <button type="button" data-a="ir" data-v="moderar">
-            <b><Icono svg={IC.mod} />Revisar</b>
-          </button>
-        </div>
-      )}
-    </section>
-  );
-}
 function CambiarConexion() {
   if (!INDIVIDUAL || !admiteVia) return null;
   return <a className="cambiar-via" href={otraVia()}>
@@ -463,6 +400,8 @@ export function Aplicacion({
   contenido: ReactNode;
 }) {
   const { mostrar, boton, modal } = usePreferencias();
+  const [dia, elegirDia] = useState<string | null>(null);
+  const [vistaAdmin, elegirVistaAdmin] = useState<'pendientes' | 'avisos'>('pendientes');
   if (accesoTienda && (m.inside || (esBiblioteca && m.view === 'cargando'))) return <main id="contenido"><AbrirTienda /></main>;
   return (
     <>
@@ -475,7 +414,7 @@ export function Aplicacion({
       <main id="contenido" key={formulario ? 'formulario' : m.view}>
         {DEMO && (
           <div className="demo">
-            {document.documentElement.dataset.pruebas === 'v3' ? 'V3 de pruebas' : 'Demostración'} · Datos locales ·{' '}
+            V3 de pruebas · Datos locales ·{' '}
             <a href={ADMIN ? './?demo' : './admin.html?demo'}>
               {ADMIN ? 'Ver Familias' : 'Ver Administración'}
             </a>
@@ -496,7 +435,12 @@ export function Aplicacion({
         {m.view === 'acceso' && <Acceso instalar={boton} avisoInicial={m.error} />}
         {m.view === 'cargando' && <Cargando error={m.error} />}
         {m.view === 'elegir' && <Elegir m={m} />}
-        {m.view === 'tablon' && !formulario && <Portada m={m} />}
+        {m.agendaInicio && !formulario && (
+          <InicioFamilias agenda={m.agendaInicio} encuentro={m.encuentro} elegida={dia} elegir={elegirDia} />
+        )}
+        {m.resumenAdmin && !formulario && (
+          <InicioAdministracion resumen={m.resumenAdmin} avisos={m.avisosAdmin} vista={vistaAdmin} elegir={elegirVistaAdmin} />
+        )}
         {INDIVIDUAL && m.inside && !formulario && m.view === (ADMIN ? 'ajustes' : 'familia') && <MiContrasena />}
         {INDIVIDUAL && ['familias','ajustes'].includes(m.view) && ADMIN && m.inside && !formulario && <Claves familias={m.families} />}
         {m.view === 'ajustes' && ADMIN && m.inside && !formulario && <CopiasDelGrupo />}

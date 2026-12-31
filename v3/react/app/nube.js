@@ -10,12 +10,14 @@ import {
   runTransaction, writeBatch,
 } from 'firebase/firestore/lite';
 import { validar, visible, aplicar, publicoDe, exige } from './nube-logica.js';
-import { AVP } from '../../almacen.js';
+import { ADMIN, AVP } from '../../almacen.js';
 import { configuracion } from './configuracion-firebase.js';
 
 export { configuracion };
 const DOMINIO = '@cuentas.familias-el-berrueco.app';
-const app = initializeApp(configuracion);
+const app = document.documentElement.dataset.edicion === 'v3'
+  ? initializeApp(configuracion, ADMIN ? 'familias-v3-administracion' : 'familias-v3')
+  : initializeApp(configuracion);
 const auth = initializeAuth(app, { persistence: indexedDBLocalPersistence });
 const db = getFirestore(app);
 const utf = new TextEncoder();
@@ -102,6 +104,18 @@ async function grupoActual() {
   exige(s.exists(), 503, 'Pendiente de crear el grupo.');
   const { txt, rev } = s.data();
   return { d: JSON.parse(txt), rev };
+}
+export async function escucharGrupoNube(admin, recibir, fallar) {
+  const u = await sesion(admin);
+  const { getFirestore: conectar, doc: documento, onSnapshot } = await import('firebase/firestore');
+  exige(auth.currentUser?.uid === u.uid, 401);
+  const datos = documento(conectar(app), 'grupo', 'datos');
+  return onSnapshot(datos, { includeMetadataChanges: true }, (snapshot) => {
+    if (auth.currentUser?.uid !== u.uid || !snapshot.exists() ||
+        snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    const { rev } = snapshot.data();
+    if (Number.isSafeInteger(rev)) recibir(String(rev));
+  }, (e) => fallar(fallo(e)));
 }
 async function material() {
   const s = await getDoc(ref('config', 'claves'));

@@ -1,6 +1,6 @@
 import { ADMIN, DEMO, descifra, unb64, get, set, del } from '../../almacen.js';
 import { comprobarDirecta, conPlazo, guardarVia, viaGuardada } from '../biblioteca/red.js';
-import { pedirNube } from './nube.js';
+import { escucharGrupoNube, pedirNube } from './nube.js';
 const directa = 'https://familias-el-berrueco.pages.dev/api/grupo';
 const alternativa = 'https://familias-acceso-agp.netlify.app/api/grupo';
 // La selección solo elige entre dos destinos fijos. No se admiten direcciones externas.
@@ -113,6 +113,19 @@ function comprobarSesion(token) {
     expirar();
     throw Error('Sesión caducada');
   }
+}
+
+export function escucharGrupo(token, recibir, fallar) {
+  comprobarSesion(token);
+  return escucharGrupoNube(ADMIN, (revision) => {
+    if (token !== permiso) return;
+    try {
+      comprobarSesion(token);
+      recibir(revision);
+    } catch (e) {
+      fallar(e);
+    }
+  }, fallar);
 }
 
 // Solo se repite la primera lectura. Las altas, las contraseñas y las escrituras

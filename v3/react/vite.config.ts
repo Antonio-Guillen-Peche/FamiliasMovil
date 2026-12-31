@@ -36,7 +36,7 @@ export default defineConfig({
       input: { familias: resolve('app/index.html'), admin: resolve('app/admin.html') },
       output: {
         manualChunks(id) {
-          if (id.includes('/node_modules/')) return 'react';
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
         },
       },
     },

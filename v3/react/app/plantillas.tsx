@@ -1,6 +1,5 @@
 import { createElement, type ReactNode } from 'react';
 import { ListaFormulario } from './ListBox';
-import { AvisosAdmin, type AvisoAdmin } from './AvisosAdmin';
 import { apple, tactil } from './fechas';
 import { DEMO } from '../../almacen.js';
 
@@ -8,7 +7,7 @@ import { DEMO } from '../../almacen.js';
 // Se leen fuera del DOM activo. Solo se trasladan a React sus elementos, atributos
 // y acciones locales. No se monta el HTML de las fichas ni se copian eventos.
 const permitidos = new Set(
-  'a article b br button circle dd div dl dt em fieldset form h1 h2 h3 i input label legend li ol option p path rect section select small span svg table tbody td textarea tr'.split(
+  'a article b br button circle dd details div dl dt em fieldset form h1 h2 h3 i input label legend li ol option p path rect section select small span summary svg table tbody td textarea tr'.split(
     ' ',
   ),
 );
@@ -27,6 +26,7 @@ const equivalentes = new Map(
     autocapitalize: 'autoCapitalize',
     autocomplete: 'autoComplete',
     spellcheck: 'spellCheck',
+    tabindex: 'tabIndex',
     for: 'htmlFor',
   }),
 );
@@ -141,7 +141,7 @@ export function Icono({ svg }: { svg: string }) {
   return iconos.get(svg);
 }
 const publicos = new Set(['intencion', 'charla', 'turnoor', 'plan', 'encuesta', 'aviso', 'familia']);
-export function prepararContenido(html: string, form: string | null, version: number, avisos: AvisoAdmin[]) {
+export function prepararContenido(html: string, form: string | null, version: number) {
   const root = fragmento(html);
   const horario = root.querySelector('.hor.horh');
   const rotulo = horario?.previousElementSibling;
@@ -174,10 +174,6 @@ export function prepararContenido(html: string, form: string | null, version: nu
   }
   return {
     titulo: '',
-    contenido: Array.from(root.childNodes, (n, i) =>
-      n instanceof Element && n.hasAttribute('data-avisos-admin')
-        ? <AvisosAdmin key="avisos-admin" avisos={avisos} />
-        : convertir(n, i, version),
-    ),
+    contenido: Array.from(root.childNodes, (n, i) => convertir(n, i, version)),
   };
 }

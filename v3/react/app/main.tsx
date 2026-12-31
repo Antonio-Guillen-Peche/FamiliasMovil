@@ -27,7 +27,7 @@ configurarGestos(document);
 const nombre = ADMIN ? 'Administración de familias' : 'Familias del grupo';
 
 function presentar(m: Pantalla) {
-  const { titulo, contenido } = prepararContenido(m.html, m.form, m.version, m.avisosAdmin);
+  const { titulo, contenido } = prepararContenido(m.html, m.form, m.version);
   const anterior = document.body.dataset.view;
   document.body.dataset.view = titulo ? 'formulario' : m.view;
   document.body.classList.toggle('sin-tabs', !m.inside);
