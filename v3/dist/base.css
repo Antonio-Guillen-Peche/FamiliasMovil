@@ -259,7 +259,7 @@ h3 {
   height: 1px;
   background: var(--line);
 }
-.row:active {
+:where(:root:not(.sin-transiciones)) .row:active {
   background: var(--line2);
 }
 .row .n {
@@ -3101,8 +3101,7 @@ button.nchip {
   border-radius: 0;
   transition: background 0.12s;
 }
-.cur > button.cel:active,
-.cur > button.cud:active {
+:where(:root:not(.sin-transiciones)) .cur > button:is(.cel, .cud):active {
   background: rgba(226, 184, 102, 0.14);
 }
 .cur > .cel + .cel {
@@ -3303,7 +3302,7 @@ main.desr {
   -webkit-appearance: none;
   appearance: none;
 }
-.msv:active {
+:where(:root:not(.sin-transiciones)) .msv:active {
   background: rgba(226, 184, 102, 0.12);
 }
 .msv.pas {

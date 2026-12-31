@@ -38,7 +38,15 @@ body:not(.sin-tabs, .en-form) .zona-principal > .desplazamiento:has(form) {
 body.en-form .zona-principal > .desplazamiento { scroll-padding-bottom: max(75px, var(--reserva)); }
 .desplazamiento .pagina-contenido { min-height: 0; }
 
-html.teclado-visible { --borde-inferior: 0px; }
+html.teclado-visible {
+  --borde-inferior: 0px;
+  --pie: 0px;
+}
+/* El teclado cubre las pestañas. El espacio disponible se dedica al formulario. */
+.teclado-visible .tabs.menu-vidrio {
+  bottom: calc(var(--margen-menu) + var(--bottom) - var(--pantalla-inferior, 0px));
+  visibility: hidden;
+}
 .teclado-visible :is(.editor-aviso, .editor-admin-v3) .acts { padding-block-end: 9px; }
 body:has(.zona-principal) .toast { bottom: calc(var(--pie) + var(--pantalla-inferior, 0px)); }
 html:has(body > .hoja),

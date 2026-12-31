@@ -456,10 +456,8 @@ html:has(dialog[open]) {
       transform 0.1s ease-out,
       opacity 0.1s;
   }
-  .rapidos button:active,
-  .btn:active,
-  .bar button:active,
-  .opciones button:active {
+  :where(:root:not(.sin-transiciones)) :is(.rapidos, .bar, .opciones) button:active,
+  :where(:root:not(.sin-transiciones)) .btn:active {
     transform: scale(0.97);
   }
   .hoja {
@@ -468,7 +466,7 @@ html:has(dialog[open]) {
   .hojai {
     animation: mostrar-panel 0.14s var(--curva);
   }
-  .aa:active {
+  :where(:root:not(.sin-transiciones)) .aa:active {
     transform: scale(0.95);
   }
   .eleccion,

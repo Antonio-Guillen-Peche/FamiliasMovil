@@ -42,7 +42,7 @@
   cursor: pointer;
   transition: opacity .16s ease;
 }
-.historial button:active, .historial button:disabled { opacity: .57; }
+:where(:root:not(.sin-transiciones)) .historial button:active, .historial button:disabled { opacity: .57; }
 .historial .hist-principal {
   background: var(--action,var(--dorado,var(--green)));
   color: var(--on-action,var(--frente,#fff));

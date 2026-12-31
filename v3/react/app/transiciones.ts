@@ -1,5 +1,6 @@
 type Direction = 'forward' | 'back' | 'tab';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const raiz = document.documentElement;
 let entrada: Animation | undefined;
 let enCambio = false;
 
@@ -9,11 +10,30 @@ function interrumpir() {
 }
 reduced.addEventListener('change', interrumpir);
 
+function pausar() {
+  raiz.classList.add('sin-transiciones');
+  interrumpir();
+}
+
+function reactivar(evento: Event) {
+  if (evento.isTrusted && !document.hidden) raiz.classList.remove('sin-transiciones');
+}
+
+window.addEventListener('blur', pausar);
+window.addEventListener('pagehide', pausar);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pausar();
+});
+// Se vuelve a dar respuesta visual con la siguiente interacción nueva.
+for (const tipo of ['pointerdown', 'keydown', 'click']) {
+  window.addEventListener(tipo, reactivar, true);
+}
+
 // La vista ya está disponible al empezar la animación. Las barras y los
 // controles siguen activos y un segundo toque puede sustituirla al instante.
 function mostrar(direction: Direction) {
   interrumpir();
-  if (reduced.matches || document.hidden) return;
+  if (reduced.matches || document.hidden || raiz.classList.contains('sin-transiciones')) return;
   const main = document.querySelector('main');
   if (!main?.animate) return;
   const tab = direction === 'tab';

@@ -16,7 +16,9 @@ export function ajustarVentanaVisible() {
   const vista = window.visualViewport;
   if (!vista) return;
   const raiz = document.documentElement;
-  let alto = Math.floor(vista.height);
+  let alto = -1;
+  let arriba = -1;
+  let abajo = -1;
   let teclado = false;
   let cuadro = 0;
   let acomodaFoco = false;
@@ -40,19 +42,23 @@ export function ajustarVentanaVisible() {
 
   function medir() {
     cuadro = 0;
+    if (document.hidden) return;
     const nuevoAlto = Math.floor(vista.height);
     if (nuevoAlto <= 0) return;
     const top = Math.max(0, Math.round(vista.offsetTop));
-    const inferior = Math.max(0, Math.round(window.innerHeight - vista.height - vista.offsetTop));
-    const apareceTeclado = Math.max(window.innerHeight, raiz.clientHeight) - vista.height > 90;
-    raiz.style.setProperty('--pantalla-alto', nuevoAlto + 'px');
-    raiz.style.setProperty('--pantalla-top', top + 'px');
-    raiz.style.setProperty('--pantalla-inferior', inferior + 'px');
-    raiz.classList.toggle('teclado-visible', apareceTeclado);
+    const altoDocumento = Math.max(window.innerHeight, raiz.clientHeight);
+    const inferior = Math.max(0, Math.round(altoDocumento - vista.height - vista.offsetTop));
+    const apareceTeclado = altoDocumento - vista.height > 90;
+    if (nuevoAlto !== alto) raiz.style.setProperty('--pantalla-alto', nuevoAlto + 'px');
+    if (top !== arriba) raiz.style.setProperty('--pantalla-top', top + 'px');
+    if (inferior !== abajo) raiz.style.setProperty('--pantalla-inferior', inferior + 'px');
+    if (apareceTeclado !== teclado) raiz.classList.toggle('teclado-visible', apareceTeclado);
     // Un desplazamiento con el dedo no debe devolver la vista al campo enfocado.
     if (apareceTeclado && (acomodaFoco || !teclado || nuevoAlto < alto - 4)) acomodarCampo();
     acomodaFoco = false;
     alto = nuevoAlto;
+    arriba = top;
+    abajo = inferior;
     teclado = apareceTeclado;
   }
 
@@ -61,6 +67,9 @@ export function ajustarVentanaVisible() {
   }
   window.addEventListener('resize', programar, { passive: true });
   window.addEventListener('pageshow', programar);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) programar();
+  });
   vista.addEventListener('resize', programar, { passive: true });
   vista.addEventListener('scroll', programar, { passive: true });
   document.addEventListener('focusin', () => {

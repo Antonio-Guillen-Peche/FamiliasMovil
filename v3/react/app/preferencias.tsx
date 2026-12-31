@@ -31,6 +31,7 @@ export function usePreferencias() {
     const color = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
     const esquema = document.querySelector<HTMLMetaElement>('meta[name=color-scheme]');
     function aplicar() {
+      if (sistema && document.hidden) return;
       const fondo = temaEfectivo(tema, !!sistema?.matches);
       for (const t of temas) root.classList.toggle(t.id, t === fondo);
       if (color && color.content !== fondo.color) color.content = fondo.color;

@@ -89,6 +89,7 @@ test('Al abrir el teclado se acomoda el campo, pero al subir no se vuelve al cam
   medir();
   assert.equal(vars.get('--pantalla-top'), '20px');
   assert.equal(vars.get('--pantalla-alto'), '480px');
+  assert.equal(vars.get('--pantalla-inferior'), '300px');
   assert.equal(zona.scrollTop, 266);
   assert.equal(teclado, true);
   zona.scrollTop = 0;
@@ -96,6 +97,19 @@ test('Al abrir el teclado se acomoda el campo, pero al subir no se vuelve al cam
   vista.dispatchEvent(new Event('scroll'));
   medir();
   assert.equal(zona.scrollTop, 0);
+
+  doc.hidden = true;
+  Object.assign(vista, { height: 800, offsetTop: 0 });
+  vista.dispatchEvent(new Event('resize'));
+  medir();
+  assert.equal(vars.get('--pantalla-alto'), '480px');
+
+  doc.hidden = false;
+  doc.dispatchEvent(new Event('visibilitychange'));
+  medir();
+  assert.equal(vars.get('--pantalla-alto'), '800px');
+  assert.equal(vars.get('--pantalla-inferior'), '0px');
+  assert.equal(teclado, false);
 });
 
 test('Atrás recorre formulario, lista e Inicio y recupera la posición de cada pantalla', async (t) => {

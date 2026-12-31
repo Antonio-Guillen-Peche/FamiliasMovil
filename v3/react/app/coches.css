@@ -14,7 +14,7 @@
 }
 .viajes button { appearance: none; border: 0; background: transparent; padding: 0; min-width: 0; font: 730 .91rem/1.26 var(--fu); letter-spacing: -.015em; }
 .viajes button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.viajes button:active { transform: scale(.975); transition: transform .12s ease; }
+:where(:root:not(.sin-transiciones)) .viajes button:active { transform: scale(.975); transition: transform .12s ease; }
 .via-config, .via-acciones { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .via-config { margin-top: 15px; }
 .via-config button, .via-pie span { display: flex; align-items: center; gap: .52rem; }

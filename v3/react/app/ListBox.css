@@ -143,7 +143,7 @@
   opacity: 0.5;
   cursor: default;
 }
-.lista-opciones [role='option']:active {
+:where(:root:not(.sin-transiciones)) .lista-opciones [role='option']:active {
   background: var(--line2);
 }
 .lista-opciones [aria-selected='true'] {
@@ -182,7 +182,7 @@
       box-shadow 0.16s ease,
       transform 0.15s ease;
   }
-  .lista-campo:active {
+  :where(:root:not(.sin-transiciones)) .lista-campo:active {
     transform: scale(0.986);
   }
   .lista-opciones [role='option'] {

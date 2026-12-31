@@ -11,6 +11,11 @@ body [role='button']:active,
   transition-duration: 0s;
   transition-delay: 0s;
 }
+:root.sin-transiciones :is(body, button, a, [role='button'], [role='option'], .bar, .tabs, .list, .card, .portada, .eleccion, .portico),
+:root.sin-transiciones .menu-vidrio::before,
+:root.sin-transiciones .tabs svg {
+  transition: none;
+}
 @media (prefers-reduced-motion: no-preference) {
   :root {
     --curva: cubic-bezier(0.22, 0.75, 0.22, 1);
@@ -18,7 +23,7 @@ body [role='button']:active,
   .tabs svg {
     transition: transform 100ms var(--curva);
   }
-  .tabs a:active svg {
+  :where(:root:not(.sin-transiciones)) .tabs a:active svg {
     transform: scale(0.93);
   }
   dialog button {

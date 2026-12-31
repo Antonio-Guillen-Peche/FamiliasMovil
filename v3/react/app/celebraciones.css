@@ -29,7 +29,7 @@
   cursor: pointer;
 }
 .celebraciones .celebrar + .celebrar, .celebra-lista li + li { border-top: 1px solid var(--line); }
-.celebraciones .celebrar:active { opacity: .7; }
+:where(:root:not(.sin-transiciones)) .celebraciones .celebrar:active { opacity: .7; }
 .celebraciones .celebrar:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 10px; }
 .celebra-icono {
   width: 40px;

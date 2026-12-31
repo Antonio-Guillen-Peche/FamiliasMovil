@@ -20,12 +20,19 @@ function pantalla() {
       return { cancel() { acciones.push('cancelar'); } };
     },
   };
-  const document = {
+  const clases = new Set();
+  const window = new EventTarget();
+  const document = Object.assign(new EventTarget(), {
+    documentElement: { classList: {
+      contains: (clase) => clases.has(clase),
+      add: (clase) => clases.add(clase),
+      remove: (clase) => clases.delete(clase),
+    } },
     querySelector: (selector) => selector === 'main' ? main : null,
     startViewTransition() { acciones.push('captura'); },
-  };
-  runInNewContext(outputText, { exports, document, matchMedia: () => reduccion });
-  return { ...exports, acciones, reduccion, document, main };
+  });
+  runInNewContext(outputText, { exports, document, window, matchMedia: () => reduccion });
+  return { ...exports, acciones, reduccion, document, window, main };
 }
 
 test('Cada toque cambia la vista de inmediato aunque siga la animación anterior', () => {
@@ -58,4 +65,21 @@ test('Reducir movimiento detiene la animación y mantiene activos los controles'
   delete main.animate;
   cambiar('tab', () => acciones.push('sin animaciones'));
   assert.deepEqual(acciones, ['abrir', 'entrada', 'cancelar', 'volver', 'oculta', 'sin animaciones']);
+});
+
+test('Al volver de otra app se pinta sin animar hasta la siguiente interacción', () => {
+  const { cambiar, acciones, document, window } = pantalla();
+  cambiar('tab', () => acciones.push('abrir'));
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  cambiar('tab', () => acciones.push('volver'));
+  window.dispatchEvent(new Event('click'));
+  assert.ok(document.documentElement.classList.contains('sin-transiciones'));
+  const toque = new Event('pointerdown');
+  Object.defineProperty(toque, 'isTrusted', { value: true });
+  window.dispatchEvent(toque);
+  cambiar('tab', () => acciones.push('navegar'));
+  assert.deepEqual(acciones, ['abrir', 'entrada', 'cancelar', 'volver', 'navegar', 'entrada']);
 });
