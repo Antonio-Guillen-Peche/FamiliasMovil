@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearNavegacion, mismaVista, vigente } from '../app/navegacion.js';
+import { ajustarVentanaVisible, desplazarGrupo, posicionGrupo } from '../app/desplazamiento.js';
 
 // Cada prueba abre una ventana independiente. Simular popstate permite probar
 // tanto Atrás como los cierres que ya ha pintado el controlador.
-function abrir(t, guardado, familia = 'a') {
+function abrir(t, guardado, familia = 'a', zona = null) {
   const ventana = new EventTarget();
   ventana.scrollY = 0;
   ventana.scrollTo = (_, y) => { ventana.scrollY = y; };
   const doc = new EventTarget();
-  doc.querySelector = () => null;
+  doc.querySelector = (selector) => selector === '.zona-principal > .desplazamiento' ? zona : null;
   const entradas = [];
   let i = 0, copia;
   const hist = {
@@ -32,20 +33,70 @@ function abrir(t, guardado, familia = 'a') {
   const nav = crearNavegacion(s, {
     secciones: ['tablon', 'charlas', 'oracion', 'planes'],
     guardar: (ruta) => { copia = structuredClone(ruta); },
-    mostrar: () => nav.registrar(ventana.scrollY),
+    mostrar: () => nav.registrar(posicionGrupo()),
   });
   t.after(() => nav.reiniciar());
-  ventana.scrollY = nav.iniciar(guardado);
+  desplazarGrupo(nav.iniciar(guardado));
   function ir(cambios) {
     Object.assign(s, cambios);
-    nav.registrar(ventana.scrollY);
-    ventana.scrollY = 0;
+    nav.registrar(posicionGrupo());
+    desplazarGrupo(0);
   }
   return {
     s, ir, entradas, ventana, atras: () => hist.back(),
     cerrar() { ventana.dispatchEvent(new Event('pagehide')); return copia; },
   };
 }
+
+test('Atrás restaura el scroll del contenido con la ventana inmóvil', async (t) => {
+  const zona = { scrollTop: 0 };
+  const a = abrir(t, undefined, 'a', zona);
+  zona.scrollTop = 240;
+  a.ir({ form: 'charla' });
+  zona.scrollTop = 430;
+  await Promise.resolve();
+  a.atras();
+  assert.equal(zona.scrollTop, 240);
+  assert.equal(a.ventana.scrollY, 0);
+  assert.equal(a.s.form, null);
+});
+
+test('Al abrir el teclado se acomoda el campo, pero al subir no se vuelve al campo enfocado', (t) => {
+  const ventana = Object.assign(new EventTarget(), { innerHeight: 800, visualViewport: new EventTarget() });
+  const vista = Object.assign(ventana.visualViewport, { height: 800, offsetTop: 0 });
+  const vars = new Map();
+  let teclado = false;
+  let medir;
+  const zona = { scrollTop: 0, getBoundingClientRect: () => ({ top: 72, bottom: 500 }) };
+  const campo = {
+    matches: () => true,
+    closest: () => zona,
+    getBoundingClientRect: () => ({ top: 662 - zona.scrollTop, bottom: 706 - zona.scrollTop, height: 44 }),
+  };
+  const doc = Object.assign(new EventTarget(), { activeElement: campo, documentElement: {
+    clientHeight: 800,
+    style: { setProperty: (nombre, valor) => vars.set(nombre, valor) },
+    classList: { toggle: (_, valor) => { teclado = valor; } },
+  } });
+  const globals = { window: ventana, document: doc, requestAnimationFrame: (fn) => { medir = fn; return 1; },
+    getComputedStyle: () => ({ scrollPaddingBottom: '60px' }) };
+  const antes = Object.fromEntries(Object.keys(globals).map((nombre) => [nombre, globalThis[nombre]]));
+  Object.assign(globalThis, globals);
+  t.after(() => Object.assign(globalThis, antes));
+  ajustarVentanaVisible();
+  Object.assign(vista, { height: 480, offsetTop: 20 });
+  vista.dispatchEvent(new Event('resize'));
+  medir();
+  assert.equal(vars.get('--pantalla-top'), '20px');
+  assert.equal(vars.get('--pantalla-alto'), '480px');
+  assert.equal(zona.scrollTop, 266);
+  assert.equal(teclado, true);
+  zona.scrollTop = 0;
+  vista.offsetTop = 26;
+  vista.dispatchEvent(new Event('scroll'));
+  medir();
+  assert.equal(zona.scrollTop, 0);
+});
 
 test('Atrás recorre formulario, lista e Inicio y recupera la posición de cada pantalla', async (t) => {
   const a = abrir(t);

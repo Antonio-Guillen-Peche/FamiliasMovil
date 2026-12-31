@@ -1,6 +1,5 @@
 import { version } from '../package.json';
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { alVolverDelPanel } from './navegacion.js';
 import { Hoja } from './Hoja';
 import { ADMIN, DEMO, get, set } from '../../almacen.js';
 import { apple } from './fechas';
@@ -26,10 +25,6 @@ export function usePreferencias() {
   const [panel, abrir] = useState<Panel>(null);
   const [enInicio, instalar] = useState(instalada);
   const cerrar = () => abrir(null);
-  const abierto = panel !== null;
-  useLayoutEffect(() => {
-    if (abierto) return alVolverDelPanel(() => abrir(null));
-  }, [abierto]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     const sistema = tema.id === 'auto' ? window.matchMedia?.('(prefers-color-scheme: dark)') : null;

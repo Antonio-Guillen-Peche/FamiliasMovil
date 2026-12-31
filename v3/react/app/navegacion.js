@@ -1,3 +1,5 @@
+import { desplazadorGrupo, desplazarGrupo, posicionGrupo } from './desplazamiento.js';
+
 // Cada entrada del navegador solo lleva una marca. La pantalla y su posición
 // se recuperan con la sesión, nunca desde los parámetros de un enlace.
 const inicio = () => ({ vista: 'tablon', det: null, form: null, y: 0 });
@@ -68,7 +70,7 @@ export function crearNavegacion(s, { secciones, mostrar, guardar }) {
   function recordar() {
     clearTimeout(pendiente);
     if (!dentro()) return;
-    if (!abierta()) actual().y = window.scrollY;
+    if (!abierta()) actual().y = posicionGrupo();
     // Limitar lo que se recupera al abrir desde cero, conservando siempre Inicio.
     const recientes = pasos.slice(Math.max(1, indice - 11), indice + 1);
     guardar({ familia: s.fam, pasos: [pasos[0], ...recientes] });
@@ -109,7 +111,7 @@ export function crearNavegacion(s, { secciones, mostrar, guardar }) {
     if (!dentro() || !marca || marca === actual().marca) return;
     const destino = pasos.findIndex((p) => p.marca === marca);
     if (destino < 0) return;
-    if (!abierta()) actual().y = window.scrollY;
+    if (!abierta()) actual().y = posicionGrupo();
     indice = destino;
     const paso = actual();
     if (!vigente(paso, s.data)) Object.assign(paso, inicio());
@@ -117,7 +119,7 @@ export function crearNavegacion(s, { secciones, mostrar, guardar }) {
     try {
       aplicar(paso);
       mostrar();
-      window.scrollTo(0, paso.y || 0);
+      desplazarGrupo(paso.y || 0);
     } finally {
       restaurando = false;
     }
@@ -134,7 +136,9 @@ export function crearNavegacion(s, { secciones, mostrar, guardar }) {
     soltar = hoja && alVolverDelPanel(() => visible.click());
   }).observe(document.body, { childList: true });
   window.addEventListener('popstate', volver);
-  window.addEventListener('scroll', programar, { passive: true });
+  document.addEventListener('scroll', (e) => {
+    if (e.target === desplazadorGrupo() || e.target === document) programar();
+  }, { capture: true, passive: true });
   window.addEventListener('pagehide', recordar);
   document.addEventListener('visibilitychange', () => { if (document.hidden) recordar(); });
   return { iniciar, registrar, programar, reiniciar() { indice = -1; pasos = []; clearTimeout(pendiente); } };

@@ -14,9 +14,12 @@ import { iniciar } from './grupo.js';
 import { alMostrar } from './transiciones';
 import { prepararContenido } from './plantillas';
 import { Aplicacion, type Pantalla } from './pantallas';
+import { ajustarVentanaVisible } from './desplazamiento.js';
 import './espaciado.css';
 import './color-app.css';
 import './v3.css';
+import './vidrio.css';
+import './desplazamiento.css';
 
 const invitacion = INDIVIDUAL && !ADMIN && location.hash.startsWith('#invitacion=')
   ? location.hash.slice('#invitacion='.length) : '';
@@ -24,6 +27,7 @@ if (invitacion) history.replaceState(null, '', location.pathname);
 const contenedor = document.getElementById('root')!;
 const root = createRoot(contenedor);
 configurarGestos(document);
+ajustarVentanaVisible();
 const nombre = ADMIN ? 'Administración de familias' : 'Familias del grupo';
 
 function presentar(m: Pantalla) {

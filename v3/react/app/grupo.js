@@ -1,4 +1,5 @@
 import { cambiar } from './transiciones';
+import { desplazadorGrupo, desplazarGrupo, posicionGrupo } from './desplazamiento.js';
 import { prepararFechas } from './fechas';
 import { crearEdicionPeriodo } from './periodo.js';
 import { crearActualizacionGrupo } from './actualizacion-grupo.js';
@@ -585,7 +586,7 @@ function pinta(destinoY) {
   if (ff && S.fichaSucia && !S.fichaNoLeer) S.fichaEd = leeFicha(ff);
   S.fichaNoLeer = false;
 
-  let y = window.scrollY;
+  let y = posicionGrupo();
   const data = S.data;
   const inside = Boolean(S.token && data && (ADMIN || S.fam));
   if (inside && navegacion && !retomada) {
@@ -708,7 +709,7 @@ function pinta(destinoY) {
   teclados();
   periodo?.montar(main.querySelector('form[data-f=libre]'));
   prepararFechas(main);
-  window.scrollTo(0, Number.isFinite(destinoY) ? destinoY : y);
+  desplazarGrupo(Number.isFinite(destinoY) ? destinoY : y);
   sincronizarEscucha();
   queueMicrotask(actualizacionGrupo.reanudar);
 }
@@ -1714,20 +1715,16 @@ function aniversarios(soloTabla) {
 }
 
 function abrirDet(t, id, foco, dia) {
-  S.det = { t: t, id: id, dia, prev: S.det || null, y: window.scrollY };
+  S.det = { t: t, id: id, dia, prev: S.det || null, y: posicionGrupo() };
   S.form = null;
   pinta(0);
   if (foco) {
     var el = document.getElementById('sl-' + foco);
     if (el)
       requestAnimationFrame(function () {
-        var bar = document.querySelector('.bar'),
-          y =
-            el.getBoundingClientRect().top +
-            window.scrollY -
-            ((bar && bar.offsetHeight) || 60) -
-            10;
-        window.scrollTo(0, Math.max(0, y));
+        const arriba = desplazadorGrupo()?.getBoundingClientRect().top ?? 60;
+        const y = el.getBoundingClientRect().top + posicionGrupo() - arriba - 10;
+        desplazarGrupo(Math.max(0, y));
       });
   }
 }
@@ -1837,7 +1834,7 @@ function ir(v) {
   if (!TABS.some((t) => t[0] === v)) return;
   const otra = v !== S.vista;
   if (otra) {
-    posiciones.set(S.vista, S.det?.y ?? window.scrollY);
+    posiciones.set(S.vista, S.det?.y ?? posicionGrupo());
     PREV[v] = VISTO[v] || 0;
   }
   S.det = null;
@@ -1855,7 +1852,7 @@ document.addEventListener('click', (e) => {
   if (restaurando) return;
   const { a: action, v } = a.dataset;
   if (action === 'ir' && v === S.vista && !S.det && !S.form && a.closest('nav.tabs')) {
-    window.scrollTo(0, 0);
+    desplazarGrupo(0);
     return;
   }
   if (action === 'form') return cambiar(v ? 'forward' : 'back', () => actuar(a));
@@ -2112,7 +2109,7 @@ function actuar(a) {
     if (S.vista === 'planes') {
       S.form = 'colhijos';
       pinta();
-      window.scrollTo(0, 0);
+      desplazarGrupo(0);
     } else ir('planes');
     return;
   }
@@ -2141,7 +2138,7 @@ function actuar(a) {
     S.mes = a.dataset.v.slice(0, 7);
     if (a.classList.contains('ag') && S.det?.t !== 'agenda') return abrirDet('agenda', '');
     pinta();
-    if (a.classList.contains('ag')) window.scrollTo(0, 0);
+    if (a.classList.contains('ag')) desplazarGrupo(0);
     return;
   }
   if (A === 'share') {
@@ -2281,7 +2278,7 @@ function actuar(a) {
     S.fichaSucia = false;
     S.form = null;
     pinta();
-    window.scrollTo(0, S.volverY ?? 0);
+    desplazarGrupo(S.volverY ?? 0);
     S.volverY = null;
     return;
   }
@@ -2317,7 +2314,7 @@ function actuar(a) {
     S.form = null;
     pinta();
     if (S.volverY != null) {
-      window.scrollTo(0, S.volverY);
+      desplazarGrupo(S.volverY);
       S.volverY = null;
     }
     return;
@@ -2334,17 +2331,17 @@ function actuar(a) {
         guardaBorr();
       }
     }
-    if (nv && S.volverY == null) S.volverY = window.scrollY;
+    if (nv && S.volverY == null) S.volverY = posicionGrupo();
     S.form = nv;
     pinta();
     if (nv) {
       var nm = { fam: 'famed' }[nv.split(':')[0]] || nv.split(':')[0],
         fx = main.querySelector('form[data-f="' + nm + '"]');
       if (fx) {
-        window.scrollTo(0, 0);
+        desplazarGrupo(0);
       }
     } else if (S.volverY != null) {
-      window.scrollTo(0, S.volverY);
+      desplazarGrupo(S.volverY);
       S.volverY = null;
     }
     return;
@@ -2360,7 +2357,7 @@ function actuar(a) {
     set('fam', id);
     if (!location.hash) S.vista = 'tablon';
     pinta();
-    window.scrollTo(0, 0);
+    desplazarGrupo(0);
     return;
   }
   if (A === 'cambiar-fam') {
@@ -2368,7 +2365,7 @@ function actuar(a) {
     S.fam = null;
     del('fam');
     pinta();
-    window.scrollTo(0, 0);
+    desplazarGrupo(0);
     return;
   }
   if (A === 'fijar')
@@ -2598,7 +2595,7 @@ document.addEventListener('submit', function (e) {
       if (ok === true && fv && f.dataset.f !== 'ficha' && f.dataset.f !== 'grupo') fv.reset();
     }
     if (!S.form && S.volverY != null) {
-      window.scrollTo(0, S.volverY);
+      desplazarGrupo(S.volverY);
       S.volverY = null;
     }
   });
@@ -3370,7 +3367,7 @@ export async function iniciar(render) {
       }
       navegarAviso(new URL(e.data.url, location.href).hash.slice(1));
       pinta();
-      window.scrollTo(0, 0);
+      desplazarGrupo(0);
       cargar();
     });
   }
@@ -3417,7 +3414,9 @@ export async function iniciar(render) {
       function (e) {
         if (e.touches.length > 1 && y0 != null) oculta();
         y0 =
-          window.scrollY <= 0 &&
+          e.target.closest?.('.zona-principal > .desplazamiento') &&
+          !e.target.closest?.('form') &&
+          posicionGrupo() <= 0 &&
           !editando() &&
           S.data &&
           !document.querySelector('dialog[open]') &&

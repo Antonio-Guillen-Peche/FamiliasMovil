@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { alVolverDelPanel } from './navegacion.js';
 
 type Propiedades = {
   id: string;
@@ -11,10 +12,13 @@ type Propiedades = {
 // El diálogo nativo se encarga de aislar el foco del formulario que queda detrás.
 export function Hoja({ id, titulo, cerrar, clase, children }: Propiedades) {
   const ref = useRef<HTMLDialogElement>(null);
+  const cerrarActual = useRef(cerrar);
+  useLayoutEffect(() => { cerrarActual.current = cerrar; }, [cerrar]);
   useLayoutEffect(() => {
     const d = ref.current!;
     const anterior = document.activeElement;
     d.showModal();
+    const soltar = alVolverDelPanel(() => cerrarActual.current());
     d.querySelector<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
     // Al abrir el teclado en iOS solo se reduce la parte visible del documento.
     const vv = window.visualViewport;
@@ -33,6 +37,7 @@ export function Hoja({ id, titulo, cerrar, clase, children }: Propiedades) {
       vv?.removeEventListener('resize', ajustar);
       vv?.removeEventListener('scroll', ajustar);
       d.close();
+      soltar?.();
       if (anterior instanceof HTMLButtonElement && anterior.isConnected)
         anterior.focus({ preventScroll: true });
     };
@@ -40,7 +45,7 @@ export function Hoja({ id, titulo, cerrar, clase, children }: Propiedades) {
   return (
     <dialog
       id={id}
-      className={clase}
+      className={clase ? 'hoja-dialogo ' + clase : 'hoja-dialogo'}
       aria-labelledby={id + '-titulo'}
       ref={ref}
       onCancel={(e) => {

@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Pagina } from './Pagina';
+import { Hoja } from './Hoja';
 import { normalizar, filtrarOpciones, type Opcion } from './opciones.js';
 import './ListBox.css';
 
@@ -17,9 +17,6 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
   const idLista = id + '-lista';
   const idActivo = activa ? id + '-opcion-' + visibles.indexOf(activa) : undefined;
 
-  useLayoutEffect(() => {
-    lista.current?.focus({preventScroll:true});
-  }, []);
   useLayoutEffect(() => {
     const item = lista.current?.querySelector<HTMLElement>('[data-activa=true]');
     if (item) item.scrollIntoView({block:'nearest'});
@@ -65,7 +62,7 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
     mover(s.trim() ? null : valor);
   }
   return (
-    <Pagina id={id} clase={'lista-panel' + (conBusqueda ? ' larga' : '')} titulo={titulo} volver={cerrar}>
+    <Hoja id={id} clase="lista-panel" titulo={titulo} cerrar={cerrar}>
       {conBusqueda && (
         <div className="lista-buscar">
           <svg viewBox="0 0 24 24" className="trazo" aria-hidden="true">
@@ -141,7 +138,7 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
           No hay coincidencias
         </p>
       )}
-    </Pagina>
+    </Hoja>
   );
 }
 
@@ -154,6 +151,7 @@ export function ListBox({ titulo, valor, opciones, alElegir, etiqueta, clase, de
       type="button"
       className="lista-campo"
       aria-label={titulo + ', ' + actual}
+      aria-haspopup="dialog"
       aria-expanded={abierto}
       aria-controls={abierto ? id : undefined}
       disabled={desactivado}

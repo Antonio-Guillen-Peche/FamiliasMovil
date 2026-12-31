@@ -3,7 +3,7 @@ import { admiteVia, elegirVia, viaAlternativa, viaPreparada, otraVia } from './a
 import { normalizar } from './opciones.js';
 import { conectarEntrada } from './toque-acceso.js';
 import { flushSync } from 'react-dom';
-import { useLayoutEffect, useState, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useState, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Claves, MiContrasena } from './Claves';
 import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 import { IC } from '../../iconos.js';
@@ -119,11 +119,12 @@ function Cabecera({
   );
 }
 function BarraInferior({ m }: { m: Pantalla }) {
+  const seleccionada = m.tabs.findIndex((t) => t.id === m.section);
   return (
     <nav
-      className="tabs"
+      className="tabs menu-vidrio"
       aria-label="Secciones"
-      style={{ gridTemplateColumns: `repeat(${m.tabs.length},minmax(0,1fr))` }}
+      style={{ '--secciones': m.tabs.length, '--seleccionada': Math.max(0, seleccionada) } as CSSProperties}
     >
       {m.tabs.map((t) => (
         <a
@@ -411,6 +412,7 @@ export function Aplicacion({
       <Cabecera m={m} formulario={formulario} aspecto={mostrar} />
       <div className="est" role="status" aria-live="polite" />
       <div className="ptr" aria-hidden="true" />
+      <div className="desplazamiento">
       <main id="contenido" key={formulario ? 'formulario' : m.view}>
         {DEMO && (
           <div className="demo">
@@ -453,6 +455,7 @@ export function Aplicacion({
         )}
         {!formulario && ['familia', 'ajustes'].includes(m.view) && boton}
       </main>
+      </div>
       {m.inside && <BarraInferior m={m} />}
       </div>
       </AspectoPagina.Provider>

@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { desplazadorGrupo } from './desplazamiento.js';
 import './pagina.css';
 
 export const AspectoPagina = createContext<() => void>(() => {});
@@ -26,12 +27,11 @@ type Props = {
 export function Pagina({ id, titulo, subtitulo, clase = '', volver, salida, children }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const aspecto = useContext(AspectoPagina);
-  const [origen] = useState(() => ({
-    y: window.scrollY,
-    foco: document.activeElement,
-    nombre: document.title,
-    marca: crypto.randomUUID(),
-  }));
+  const [origen] = useState(() => {
+    const zona = document.querySelector<HTMLElement>('#paginas > .pagina-grupo:last-child > .desplazamiento') || desplazadorGrupo();
+    return { zona, y: zona?.scrollTop ?? window.scrollY, foco: document.activeElement,
+      nombre: document.title, marca: crypto.randomUUID() };
+  });
   function atras() {
     if (salida?.current) salida.current(volver);
     else volver();
@@ -53,7 +53,6 @@ export function Pagina({ id, titulo, subtitulo, clase = '', volver, salida, chil
     };
     anotar();
     document.title = titulo + ' · Familias';
-    window.scrollTo(0, 0);
     nodo.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     function retroceso() {
       if (nodo.nextElementSibling || history.state?.paginaFamilias === origen.marca) return;
@@ -70,7 +69,7 @@ export function Pagina({ id, titulo, subtitulo, clase = '', volver, salida, chil
       requestAnimationFrame(() => {
         if (origen.foco instanceof HTMLElement && origen.foco.isConnected)
           origen.foco.focus({ preventScroll: true });
-        window.scrollTo(0, origen.y);
+        if (origen.zona?.isConnected) origen.zona.scrollTop = origen.y;
       });
     };
   }, [origen, salida, titulo]);
@@ -101,9 +100,9 @@ export function Pagina({ id, titulo, subtitulo, clase = '', volver, salida, chil
           </button>
         </div>
       </header>
-      <main className="pagina-contenido" aria-labelledby={id + '-titulo'}>
-        {children}
-      </main>
+      <div className="desplazamiento">
+        <main className="pagina-contenido" aria-labelledby={id + '-titulo'}>{children}</main>
+      </div>
     </div>,
     document.getElementById('paginas')!,
   );

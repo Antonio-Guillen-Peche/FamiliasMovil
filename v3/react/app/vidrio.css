@@ -1,0 +1,137 @@
+:root {
+  --alto-menu: 62px;
+  --margen-menu: 9px;
+  --pie: calc(var(--alto-menu) + 2 * var(--margen-menu) + var(--borde-inferior, var(--bottom)));
+  --vidrio-opaco: #fffcf8;
+  --vidrio-capa: rgb(255 254 250 / 74%);
+  --vidrio-luz: rgb(255 255 255 / 62%);
+  --vidrio-filo: rgb(255 255 255 / 88%);
+  --vidrio-contorno: rgb(69 45 32 / 13%);
+  --vidrio-sombra: rgb(52 30 18 / 25%);
+  --vidrio-activo: rgb(170 76 41 / 13%);
+  --vidrio-activo-luz: rgb(255 252 245 / 65%);
+  --menu-texto: #584e48;
+  --menu-acento: #823b26;
+}
+html.claro {
+  --vidrio-opaco: #faf2e7;
+  --vidrio-capa: rgb(255 248 237 / 76%);
+}
+html.noche {
+  --vidrio-opaco: #1d2732;
+  --vidrio-capa: rgb(24 34 46 / 82%);
+  --vidrio-luz: rgb(211 229 255 / 11%);
+  --vidrio-filo: rgb(213 230 255 / 21%);
+  --vidrio-contorno: rgb(3 5 10 / 48%);
+  --vidrio-sombra: rgb(4 7 11 / 65%);
+  --vidrio-activo: rgb(255 171 130 / 17%);
+  --vidrio-activo-luz: rgb(255 232 215 / 13%);
+  --menu-texto: #d3dae2;
+  --menu-acento: #ffc2a3;
+}
+
+.tabs.menu-vidrio {
+  --relleno-menu: 4px;
+  position: absolute;
+  inset-inline: max(12px, calc(var(--side) + 5px));
+  bottom: calc(var(--margen-menu) + var(--borde-inferior, var(--bottom)));
+  max-width: 550px;
+  height: var(--alto-menu);
+  margin-inline: auto;
+  padding: var(--relleno-menu);
+  grid-template-columns: repeat(var(--secciones), minmax(0, 1fr));
+  border: 1px solid var(--vidrio-filo);
+  border-radius: 999px;
+  background: var(--vidrio-opaco);
+  box-shadow: 0 0 0 1px var(--vidrio-contorno), 0 7px 23px -8px var(--vidrio-sombra);
+}
+.menu-vidrio::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--relleno-menu);
+  left: var(--relleno-menu);
+  width: calc((100% - 2 * var(--relleno-menu)) / var(--secciones));
+  border-radius: 999px;
+  background: linear-gradient(160deg, var(--vidrio-activo-luz), transparent 70%), var(--vidrio-activo);
+  box-shadow: inset 0 1px 0 var(--vidrio-luz);
+  transform: translateX(calc(100% * var(--seleccionada)));
+  pointer-events: none;
+}
+.menu-vidrio a {
+  min-height: 48px;
+  border-radius: 999px;
+  color: var(--menu-texto);
+  font-weight: 720;
+}
+.menu-vidrio a svg { width: 22px; height: 22px; }
+.menu-vidrio a.on { color: var(--menu-acento); }
+.menu-vidrio a:focus-visible { outline-offset: -2px; }
+.menu-vidrio a .nb { top: 0; }
+
+dialog[open]::backdrop,
+#salida-app[open]::backdrop,
+body > .hoja { background: rgb(23 17 15 / 43%); }
+
+dialog.hoja-dialogo {
+  --margen-hoja: max(12px, var(--side));
+  --piso-hoja: max(10px, var(--borde-inferior, var(--bottom)));
+  position: fixed;
+  inset: auto var(--margen-hoja) calc(var(--teclado, 0px) + var(--piso-hoja)) var(--margen-hoja);
+  width: min(500px, calc(100% - 2 * var(--margen-hoja)));
+  max-height: min(680px, calc(var(--alto-visible, 100dvh) - max(10px, var(--top)) - var(--piso-hoja)));
+  margin: 0 auto;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: 0 14px 44px -12px rgb(16 12 11 / 36%);
+}
+.hoja-dialogo .titulo-panel h2 { overflow-wrap: anywhere; }
+body > .hoja > .hojai {
+  max-height: calc(100dvh - var(--top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabs.menu-vidrio {
+    background: linear-gradient(160deg, var(--vidrio-luz), transparent 65%), var(--vidrio-capa);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    backdrop-filter: blur(18px) saturate(1.3);
+  }
+  dialog[open]::backdrop,
+  #salida-app[open]::backdrop,
+  body > .hoja {
+    background: rgb(27 20 18 / 27%);
+    -webkit-backdrop-filter: blur(10px) saturate(.9);
+    backdrop-filter: blur(10px) saturate(.9);
+  }
+  html.noche dialog[open]::backdrop,
+  html.noche #salida-app[open]::backdrop,
+  html.noche body > .hoja { background: rgb(5 8 13 / 35%); }
+}
+@media (min-width: 740px) {
+  dialog.hoja-dialogo {
+    inset-block-start: max(10px, var(--top));
+    margin: auto;
+    height: fit-content;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-vidrio::before { transition: transform 230ms cubic-bezier(.22,.75,.22,1); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tabs.menu-vidrio {
+    background: var(--vidrio-opaco);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  dialog[open]::backdrop,
+  #salida-app[open]::backdrop,
+  body > .hoja {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .menu-vidrio a.on { border: 1px solid SelectedItem; }
+}

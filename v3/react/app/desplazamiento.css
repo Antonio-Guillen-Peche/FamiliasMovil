@@ -1,0 +1,45 @@
+html:has(.zona-principal),
+body:has(.zona-principal) { overflow: hidden; overscroll-behavior: none; }
+body:has(.zona-principal) { min-height: 0; padding: 0; }
+
+.zona-principal,
+.pagina-grupo {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--pantalla-top, 0px);
+  height: var(--pantalla-alto, 100dvh);
+  display: grid;
+  grid-template-rows: var(--alto) minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--paper);
+}
+.zona-principal > .bar,
+.pagina-grupo > .bar { position: relative; inset: auto; }
+.zona-principal > :is(.est, .ptr) { position: absolute; }
+
+.desplazamiento {
+  --reserva: var(--pie);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 10px calc(var(--reserva) + 10px);
+  scrollbar-width: none;
+}
+.desplazamiento::-webkit-scrollbar { display: none; }
+.desplazamiento > main { padding-block-end: calc(20px + var(--reserva)); }
+body:is(.sin-tabs, .en-form) .zona-principal > .desplazamiento,
+.pagina-grupo > .desplazamiento { --reserva: var(--borde-inferior, var(--bottom)); }
+/* Los campos de las páginas con pestañas quedan por encima de la barra. */
+body:not(.sin-tabs, .en-form) .zona-principal > .desplazamiento:has(form) {
+  --reserva: 0px;
+  margin-bottom: var(--pie);
+}
+body.en-form .zona-principal > .desplazamiento { scroll-padding-bottom: max(75px, var(--reserva)); }
+.desplazamiento .pagina-contenido { min-height: 0; }
+
+html.teclado-visible { --borde-inferior: 0px; }
+.teclado-visible :is(.editor-aviso, .editor-admin-v3) .acts { padding-block-end: 9px; }
+body:has(.zona-principal) .toast { bottom: calc(var(--pie) + var(--pantalla-inferior, 0px)); }
+html:has(body > .hoja),
+body:has(> .hoja) { overflow: hidden; }
