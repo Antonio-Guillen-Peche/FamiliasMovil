@@ -1,6 +1,6 @@
 // Toda edición parte de la última versión de GitHub. Ante una escritura
 // simultánea se vuelve a aplicar el cambio, nunca el archivo antiguo.
-export async function actualizar(almacen, token, edicion, limpiar, mensaje) {
+export async function actualizar(almacen, token, edicion, limpiar, mensaje, opciones) {
   for (let intento = 0; intento < 4; intento++) {
     const r = await almacen.leer('datos.json', token);
     if (r.no || !r.sha) throw new Error('Grupo no disponible');
@@ -15,6 +15,7 @@ export async function actualizar(almacen, token, edicion, limpiar, mensaje) {
       r.sha,
       token,
       mensaje,
+      opciones,
     );
     if (!guardado.choque) return { d: datos, sha: guardado.sha };
   }

@@ -327,11 +327,18 @@ export function crearDirectorio({
   }
 
   /* administración: familias */
+  function formNuevaFamilia(pagina = false) {
+    const campo = '<label>' + (pagina ? 'Nombre de la familia' : 'Nueva familia') +
+      '<input name="nombre" required maxlength="40" placeholder="Familia …"></label>';
+    const boton = '<button class="btn" type="submit">Añadir familia</button>';
+    const ayuda = '<p class="hint">Puedes usar la inicial del apellido. El nombre lo verá todo el grupo.</p>';
+    return '<form class="card fm" data-f="familia">' + (pagina
+      ? '<h2>Nueva familia</h2>' + campo + ayuda + '<div class="acts"><button type="button" data-a="form" data-v="">Cancelar</button>' + boton + '</div>'
+      : campo + '<button class="btn" type="submit">Añadir</button>' + ayuda) + '</form>';
+  }
   function vFamilias() {
     var L = S.data.familias || [];
-    var h =
-      '<form class="card fm" data-f="familia"><label>Nueva familia<input name="nombre" required maxlength="40" placeholder="Familia …"></label><button class="btn" type="submit">Añadir</button>' +
-      '<p class="hint">Puedes usar solo la inicial del apellido («Familia P.»): lo verán todas las familias del grupo.</p></form>';
+    var h = formNuevaFamilia();
     h +=
       '<h2 class="lh">' +
       L.length +
@@ -580,6 +587,7 @@ export function crearDirectorio({
       });
   }
   return {
+    formNuevaFamilia,
     leeFicha,
     vFamilia,
     vFamilias,

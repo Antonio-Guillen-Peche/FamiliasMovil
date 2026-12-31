@@ -102,6 +102,7 @@ var S = {
   token: null,
   fam: INDIVIDUAL ? null : get('fam'),
   vista: 'tablon',
+  panelAdmin: 'pendientes',
   cargando: false,
   error: '',
   aviso: '',
@@ -130,7 +131,7 @@ function limpia(d) {
     var t = parseLocal(p.inicio);
     return !t || ahora - t.getTime() < 10 * 864e5;
   });
-  d.tablon = (d.tablon || []).slice(0, 40);
+  d.tablon ||= [];
   var lc = ymd(new Date(ahora - 400 * 864e5));
   d.charlas = (d.charlas || []).filter(function (c) {
     return c.ses.some((x) => diaSesion(c, x) >= lc);
@@ -324,7 +325,7 @@ window.addEventListener('online', function () {
 window.addEventListener('offline', function () {
   estado('');
 });
-function cambia(fn, msg, soloRemoto) {
+function cambia(fn, msg, soloRemoto, opciones) {
   if (restaurando) return Promise.resolve(false);
   if (!DEMO && !navigator.onLine) {
     estado('off');
@@ -343,7 +344,7 @@ function cambia(fn, msg, soloRemoto) {
   pendientes++;
   estado('guardando');
   const hecho = cola
-    .then(() => actualizar(ST, DEMO ? null : S.token, fn, limpia, msg))
+    .then(() => actualizar(ST, DEMO ? null : S.token, fn, limpia, msg, opciones))
     .then(
       (res) => {
         pendientes--;
@@ -673,6 +674,7 @@ function pinta(destinoY) {
       avisos: avisosInicio.length,
     } : null,
     resumenAdmin: enInicio && ADMIN ? panelDeGrupo(avisosInicio, charlasProx(), data.encuestas || [], horaLocal) : null,
+    panelAdmin: S.panelAdmin,
     avisosAdmin: enInicio && ADMIN ? avisosInicio.map((aviso) => ({
       id: aviso.id,
       titulo: aviso.titulo,
@@ -702,6 +704,7 @@ function pinta(destinoY) {
   });
   main = document.getElementById('contenido');
   ponBorradores();
+  indicarGuardadoAlta();
   teclados();
   periodo?.montar(main.querySelector('form[data-f=libre]'));
   prepararFechas(main);
@@ -1168,6 +1171,7 @@ function inicioAdmin(L, E) {
     fE = formEncuesta();
   if (S.form === 'aviso' || (S.form || '').indexOf('aviso:') === 0) h += fA;
   else if (S.form === 'encuesta') h += fE;
+  else if (S.form === 'familia') h += formNuevaFamilia(true);
   else if (S.form === 'charla' || (S.form || '').indexOf('charla:') === 0)
     h += formCharla(S.form === 'charla' ? null : porId(S.data.charlas, S.form.slice(7)));
   else if (S.form === 'turnoor') h += formTurnoOr();
@@ -1855,7 +1859,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (action === 'form') return cambiar(v ? 'forward' : 'back', () => actuar(a));
-  if (['det', 'mifam', 'nueva-familia', 'ir-ficha', 'colhijos-ir'].includes(action))
+  if (['det', 'mifam', 'ir-ficha', 'colhijos-ir'].includes(action))
     return cambiar('forward', () => actuar(a));
   if (['det-cerrar', 'form-cerrar', 'ficha-cancelar', 'cambiar-fam'].includes(action))
     return cambiar('back', () => actuar(a));
@@ -1897,11 +1901,11 @@ function actuar(a) {
     S.etag = null;
     return cargar(true);
   }
-  if (A === 'nueva-familia' && ADMIN) {
-    FORMV.familias = null;
-    posiciones.delete('familias');
-    ir('familias');
-    main.querySelector('form[data-f=familia] input')?.focus();
+  if (A === 'panel-admin' && ADMIN && ['pendientes', 'avisos'].includes(a.dataset.v)) {
+    S.panelAdmin = a.dataset.v;
+    const crear = main.querySelector('details.crear-v3');
+    if (crear) crear.open = false;
+    pinta();
     return;
   }
   if (A === 'abrir-cole') {
@@ -2519,13 +2523,73 @@ document.addEventListener('input', function (e) {
     { passive: true },
   );
 })();
+const ALTAS_ADMIN = {
+  aviso: { boton: 'Publicar aviso', espera: 'Publicando…', exito: 'Aviso publicado.' },
+  charla: { boton: 'Publicar', espera: 'Publicando…', exito: 'Charla publicada.' },
+  familia: { boton: 'Añadir familia', espera: 'Añadiendo…', exito: 'Familia añadida.' },
+};
+let guardandoAlta = null;
+
+function indicarGuardadoAlta() {
+  const form = main?.querySelector('form.editor-admin-v3');
+  if (!form) return;
+  const tipo = form.dataset.f;
+  const guardando = guardandoAlta?.tipo === tipo && guardandoAlta.sesion === S.token;
+  form.setAttribute('aria-busy', String(guardando));
+  for (const campo of form.querySelectorAll('button, input:not([type=hidden]), textarea, select')) {
+    if (guardando && !campo.disabled) {
+      campo.dataset.bloqueadoAlta = '1';
+      campo.disabled = true;
+    } else if (!guardando && campo.dataset.bloqueadoAlta) {
+      campo.disabled = false;
+      delete campo.dataset.bloqueadoAlta;
+    }
+  }
+  const submit = form.querySelector('button[type=submit]');
+  submit.textContent = guardando ? ALTAS_ADMIN[tipo].espera : ALTAS_ADMIN[tipo].boton;
+  const cancelar = document.querySelector('.bar [data-a=form-cerrar]');
+  if (cancelar) cancelar.disabled = guardando;
+}
+
+async function enviarAlta(form) {
+  if (guardandoAlta) return;
+  const tipo = form.dataset.f;
+  const sesion = S.token;
+  const clave = claveBorr(form);
+  const borrador = BORR[clave];
+  const resultado = enviar(form, true);
+  if (!resultado) return;
+  guardandoAlta = { tipo, sesion };
+  indicarGuardadoAlta();
+  try {
+    if (!(await resultado) || S.token !== sesion) return;
+    if (BORR[clave] === borrador) {
+      delete BORR[clave];
+      guardaBorr();
+    }
+    if (form.isConnected && S.form === tipo) {
+      const y = S.volverY ?? 0;
+      S.form = null;
+      S.volverY = null;
+      if (tipo === 'aviso') S.panelAdmin = 'avisos';
+      pinta(tipo === 'aviso' ? 0 : y);
+    }
+    alerta(ALTAS_ADMIN[tipo].exito);
+  } finally {
+    guardandoAlta = null;
+    indicarGuardadoAlta();
+  }
+}
+
 document.addEventListener('submit', function (e) {
   var f = e.target.closest('form[data-f]');
   if (!f || f.dataset.f === 'entrar') return;
   e.preventDefault();
   if (restaurando) return;
+  if (ADMIN && S.form === f.dataset.f && f.classList.contains('editor-admin-v3'))
+    return enviarAlta(f);
   var k = claveBorr(f),
-    r = enviar(e, f);
+    r = enviar(f);
   Promise.resolve(r).then(function (ok) {
     var fv = main.querySelector('form[data-f="' + f.dataset.f + '"]');
     if (k && (ok === true || !fv)) {
@@ -2539,7 +2603,7 @@ document.addEventListener('submit', function (e) {
     }
   });
 });
-function enviar(e, f) {
+function enviar(f, alta = false) {
   var F = f.dataset.f,
     v = function (n) {
       var el = f.elements[n];
@@ -2562,12 +2626,13 @@ function enviar(e, f) {
     });
   }
   var btn = f.querySelector('[type=submit]');
-  if (btn) {
+  if (btn && !alta) {
     btn.disabled = true;
     setTimeout(function () {
       btn.disabled = false;
     }, 3000);
   }
+  const opciones = alta ? { soloGrupo: true } : undefined;
   if (F === 'aviso') {
     var ida = v('id') || nid(),
       esEd = !!v('id'),
@@ -2578,11 +2643,18 @@ function enviar(e, f) {
       alerta('Una charla para jóvenes la tiene que llevar un adulto: escribe quién la da.');
       return;
     }
+    const titulo = v('titulo');
+    if (!titulo) {
+      if (btn) btn.disabled = false;
+      f.elements.titulo.focus();
+      alerta('Escribe el título del aviso.');
+      return;
+    }
     var campos = {
       tipo: tp,
       publico: tp === 'charla' ? v('publico') : null,
       ponente: tp === 'charla' ? v('ponente').trim().slice(0, 60) : null,
-      titulo: v('titulo'),
+      titulo,
       texto: v('texto'),
       fijado: v('fijado'),
       cuando: cu,
@@ -2618,13 +2690,14 @@ function enviar(e, f) {
         campos.id = ida;
         campos.fecha = ahora;
         campos.asis = {};
-        d.tablon.push(campos);
+        (d.tablon ??= []).unshift(campos);
       }
-    }).then(function (ok) {
-      if (ok) {
+    }, null, alta, opciones).then(function (ok) {
+      if (ok && !alta) {
         S.form = null;
         pinta();
       }
+      return ok;
     });
   }
   if (F === 'encuesta') {
@@ -2793,8 +2866,8 @@ function enviar(e, f) {
           autor: DEV,
           fecha: cf,
         });
-    }, 'Charla').then(function (ok) {
-      if (ok) {
+    }, 'Charla', alta, opciones).then(function (ok) {
+      if (ok && !alta) {
         S.form = null;
         pinta();
         alerta(cid ? 'Charla guardada.' : 'Charla publicada.');
@@ -2914,10 +2987,17 @@ function enviar(e, f) {
     });
   }
   if (F === 'familia') {
+    const nombre = v('nombre').slice(0, 40);
+    if (!nombre) {
+      if (btn) btn.disabled = false;
+      f.elements.nombre.focus();
+      alerta('Escribe el nombre de la familia.');
+      return;
+    }
     var idf = 'f' + nid();
     return cambia(function (d) {
-      d.familias.push({ id: idf, nombre: v('nombre').slice(0, 40) });
-    });
+      d.familias.push({ id: idf, nombre });
+    }, null, alta, opciones);
   }
   if (F === 'grupo')
     return cambia(function (d) {
@@ -3142,6 +3222,7 @@ const {
   leeFicha,
   vFamilia,
   vFamilias,
+  formNuevaFamilia,
   vModerar,
   vAjustes,
   enlaceFamilias,

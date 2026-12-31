@@ -30,6 +30,7 @@ export type Pantalla = {
   encuentro: EncuentroInicio | null;
   agendaInicio: AgendaInicio | null;
   resumenAdmin: ResumenAdmin | null;
+  panelAdmin: 'pendientes' | 'avisos';
   avisosAdmin: AvisoAdmin[];
   families: Familia[];
   tabs: Pestana[];
@@ -401,7 +402,6 @@ export function Aplicacion({
 }) {
   const { mostrar, boton, modal } = usePreferencias();
   const [dia, elegirDia] = useState<string | null>(null);
-  const [vistaAdmin, elegirVistaAdmin] = useState<'pendientes' | 'avisos'>('pendientes');
   if (accesoTienda && (m.inside || (esBiblioteca && m.view === 'cargando'))) return <main id="contenido"><AbrirTienda /></main>;
   return (
     <>
@@ -439,7 +439,7 @@ export function Aplicacion({
           <InicioFamilias agenda={m.agendaInicio} encuentro={m.encuentro} elegida={dia} elegir={elegirDia} />
         )}
         {m.resumenAdmin && !formulario && (
-          <InicioAdministracion resumen={m.resumenAdmin} avisos={m.avisosAdmin} vista={vistaAdmin} elegir={elegirVistaAdmin} />
+          <InicioAdministracion resumen={m.resumenAdmin} avisos={m.avisosAdmin} vista={m.panelAdmin} />
         )}
         {INDIVIDUAL && m.inside && !formulario && m.view === (ADMIN ? 'ajustes' : 'familia') && <MiContrasena />}
         {INDIVIDUAL && ['familias','ajustes'].includes(m.view) && ADMIN && m.inside && !formulario && <Claves familias={m.families} />}

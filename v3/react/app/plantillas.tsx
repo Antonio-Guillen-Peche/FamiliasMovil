@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from 'react';
 import { ListaFormulario } from './ListBox';
 import { apple, tactil } from './fechas';
-import { DEMO } from '../../almacen.js';
+import { ADMIN, DEMO } from '../../almacen.js';
 
 // Las vistas de agenda, colegio y fichas comparten plantillas con la app clásica.
 // Se leen fuera del DOM activo. Solo se trasladan a React sus elementos, atributos
@@ -83,7 +83,8 @@ function convertir(n: Node, i: number, version: number): ReactNode {
   if (tag === 'form') {
     const tipo = n.getAttribute('data-f');
     if (tipo === 'libre') key = 'dias-sin-colegio';
-    else if (tipo === 'aviso') key = `aviso-${n.querySelector('input[name="id"]')?.getAttribute('value') || 'nuevo'}`;
+    else if (tipo === 'aviso' || (ADMIN && n.classList.contains('fpant') && (tipo === 'charla' || tipo === 'familia')))
+      key = `${tipo}-${n.querySelector('input[name="id"]')?.getAttribute('value') || 'nuevo'}`;
     else key = `form-${i}-${version}`;
   }
   const props: Record<string, unknown> = { key };
@@ -167,6 +168,8 @@ export function prepararContenido(html: string, form: string | null, version: nu
     const previo = actual.previousElementSibling;
     const titulo = actual.querySelector('h2') || (previo?.matches('h2') ? previo : null);
     actual.classList.add('fpant');
+    if (ADMIN && nombre === form && ['aviso', 'charla', 'familia'].includes(nombre))
+      actual.classList.add('editor-admin-v3');
     return {
       titulo: titulo?.textContent?.trim() || 'Editar',
       contenido: convertir(actual, 0, version),

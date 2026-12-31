@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { AvisosAdmin, type AvisoAdmin } from './AvisosAdmin';
-import { Hoja } from './Hoja';
 import { Icono } from './plantillas';
 import { diasSemana, desplazarDia } from './tablon-v3.js';
 import { IC } from '../../iconos.js';
@@ -125,13 +124,11 @@ export function InicioFamilias({ agenda, encuentro, elegida, elegir }: {
 }
 
 type VistaAdmin = 'pendientes' | 'avisos';
-export function InicioAdministracion({ resumen, avisos, vista, elegir }: {
+export function InicioAdministracion({ resumen, avisos, vista }: {
   resumen: ResumenAdmin;
   avisos: AvisoAdmin[];
   vista: VistaAdmin;
-  elegir: (vista: VistaAdmin) => void;
 }) {
-  const [crear, mostrarCrear] = useState(false);
   const [todas, verTodas] = useState(false);
   const { pendientes, prox } = resumen;
   const lista = todas ? pendientes : pendientes.slice(0, 3);
@@ -139,11 +136,19 @@ export function InicioAdministracion({ resumen, avisos, vista, elegir }: {
     <h1 id="panel-v3-titulo">Panel del grupo</h1>
     <p className="inicio-v3-fecha-panel">{fechaLarga()}</p>
     <div className="inicio-v3-segmento" role="group" aria-label="Contenido del panel">
-      <button type="button" aria-pressed={vista === 'pendientes'} onClick={() => elegir('pendientes')}>
+      <button type="button" aria-pressed={vista === 'pendientes'} data-a="panel-admin" data-v="pendientes">
         Pendientes <span>{pendientes.length}</span>
       </button>
-      <button type="button" aria-pressed={vista === 'avisos'} onClick={() => elegir('avisos')}>Avisos</button>
+      <button type="button" aria-pressed={vista === 'avisos'} data-a="panel-admin" data-v="avisos">Avisos</button>
     </div>
+    <details className="crear-v3">
+      <summary className="inicio-v3-crear"><Icono svg={IC.mas} />Crear<Flecha /></summary>
+      <div className="lista-crear-v3">
+        <button type="button" data-a="form" data-v="aviso"><Icono svg={IC.campana} />Nuevo aviso<Flecha /></button>
+        <button type="button" data-a="form" data-v="charla"><Icono svg={IC.charla} />Nueva charla<Flecha /></button>
+        <button type="button" data-a="form" data-v="familia"><Icono svg={IC.fams} />Nueva familia<Flecha /></button>
+      </div>
+    </details>
     <div hidden={vista !== 'pendientes'}>
       {lista.length ? <ul className="inicio-v3-pendientes">
         {lista.map((p) => <li key={p.tipo + p.id + p.fecha}>
@@ -163,16 +168,5 @@ export function InicioAdministracion({ resumen, avisos, vista, elegir }: {
       </button>}
     </div>
     <div hidden={vista !== 'avisos'}><AvisosAdmin avisos={avisos} /></div>
-    <button className="inicio-v3-crear" type="button" aria-haspopup="dialog" onClick={() => mostrarCrear(true)}>
-      <Icono svg={IC.mas} />Crear
-    </button>
-    <p className="inicio-v3-crear-nota">Aviso, charla o familia</p>
-    {crear && <Hoja id="crear-v3" clase="hoja crear-v3-hoja" titulo="Crear" cerrar={() => mostrarCrear(false)}>
-      <div className="lista-crear-v3">
-        <button type="button" data-a="form" data-v="aviso"><Icono svg={IC.mas} />Nuevo aviso<Flecha /></button>
-        <button type="button" data-a="form" data-v="charla"><Icono svg={IC.charla} />Nueva charla<Flecha /></button>
-        <button type="button" data-a="nueva-familia"><Icono svg={IC.fams} />Nueva familia<Flecha /></button>
-      </div>
-    </Hoja>}
   </section>;
 }

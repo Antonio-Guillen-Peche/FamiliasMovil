@@ -1,7 +1,7 @@
 {
   "name": "familias-movil-react",
   "private": true,
-  "version": "3.0.0-beta.2",
+  "version": "3.0.0-beta.3",
   "type": "module",
   "engines": {
     "node": ">=22.12"
@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
-    "test": "npm run build && node --import ./pruebas/sin-red.mjs --test --test-timeout=15000 ../pruebas.mjs pruebas/*.test.mjs",
-    "test:interfaz": "npm run build && node --import ./pruebas/sin-red.mjs --test --test-timeout=15000 ../pruebas.mjs pruebas/actualizacion-grupo.test.mjs pruebas/avisos-acceso.test.mjs pruebas/borde.test.mjs pruebas/celebraciones.test.mjs pruebas/charlas.test.mjs pruebas/coches.test.mjs pruebas/copias.test.mjs pruebas/instalacion.test.mjs pruebas/listas.test.mjs pruebas/navegacion.test.mjs pruebas/periodo.test.mjs pruebas/respuesta.test.mjs pruebas/tablon-v3.test.mjs pruebas/toque-acceso.test.mjs pruebas/versiones.test.mjs",
+    "test": "npm run build && node --experimental-test-module-mocks --import ./pruebas/sin-red.mjs --test --test-timeout=15000 ../pruebas.mjs pruebas/*.test.mjs",
+    "test:interfaz": "npm run build && node --experimental-test-module-mocks --import ./pruebas/sin-red.mjs --test --test-timeout=15000 ../pruebas.mjs pruebas/actualizacion-grupo.test.mjs pruebas/avisos-acceso.test.mjs pruebas/borde.test.mjs pruebas/celebraciones.test.mjs pruebas/charlas.test.mjs pruebas/coches.test.mjs pruebas/copias.test.mjs pruebas/crear-admin.test.mjs pruebas/instalacion.test.mjs pruebas/listas.test.mjs pruebas/navegacion.test.mjs pruebas/periodo.test.mjs pruebas/respuesta.test.mjs pruebas/tablon-v3.test.mjs pruebas/toque-acceso.test.mjs pruebas/versiones.test.mjs",
     "preview": "vite preview",
     "publicar": "npm test && node scripts/publicar.mjs",
     "biblioteca": "tsc --noEmit && node scripts/biblioteca.mjs"

@@ -222,8 +222,9 @@ async function leer(u, p) {
 async function guardar(u, p) {
   const datos = JSON.parse(p.txt);
   validar(datos);
+  const soloGrupo = u.admin && p.soloGrupo === true;
   let fichaPropia, fichasAdmin;
-  if (u.admin) {
+  if (u.admin && !soloGrupo) {
     const k = await aesClave((await material()).fichas);
     fichasAdmin = {};
     for (const [id, f] of Object.entries(datos.fichas || {})) {
@@ -244,6 +245,10 @@ async function guardar(u, p) {
     let nuevo;
     if (u.admin) {
       nuevo = datos;
+      if (soloGrupo) {
+        const familias = new Set(nuevo.familias.map((f) => f.id));
+        exige(d.familias.every((f) => familias.has(f.id)));
+      }
       delete nuevo.fichas;
       delete nuevo.cumplesA;
     } else {
@@ -255,7 +260,7 @@ async function guardar(u, p) {
     t.set(ref('grupo', 'datos'), { txt: JSON.stringify(nuevo), rev: rev + 1 });
     return { sha: String(rev + 1) };
   }).catch((e) => { throw fallo(e); });
-  if (r.choque) return r;
+  if (r.choque || soloGrupo) return r;
   // Las fichas van en documentos aparte: privadas y con su resumen para el grupo.
   const b = writeBatch(db);
   if (u.admin) {

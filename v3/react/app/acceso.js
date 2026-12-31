@@ -261,9 +261,9 @@ export const servidor = {
       return pedir('semanal', { nombre }, token);
     throw Error('Lectura no permitida');
   },
-  escribir(nombre, txt, sha, token) {
+  escribir(nombre, txt, sha, token, _mensaje, opciones) {
     if (nombre !== 'datos.json' || !sha) throw Error('Cambio no permitido');
-    return pedir('guardar', { txt, sha }, token);
+    return pedir('guardar', { txt, sha, soloGrupo: opciones?.soloGrupo === true }, token);
   },
   avisar(sub) {
     return pedir('aviso', { sub });
