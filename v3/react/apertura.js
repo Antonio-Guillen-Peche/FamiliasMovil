@@ -3,9 +3,8 @@
   const inicio = document.getElementById('apertura');
   if (!inicio) return;
   let tema;
-  const pruebas = html.dataset.pruebas === 'v3';
-  const demo = pruebas || new URLSearchParams(location.search).has('demo');
-  const espacio = pruebas ? 'familias-movil:v3-pruebas:' : 'familias-movil:1:';
+  const demo = new URLSearchParams(location.search).has('demo');
+  const espacio = 'familias-movil:1:';
   const modo = html.dataset.mode === 'admin' ? 'admin:' : 'familias:';
   try { tema = localStorage.getItem(espacio + new URL('./', location.href).pathname + (demo ? ':demo:' : ':grupo:') + modo + 'tema'); } catch {}
   const sistema = matchMedia('(prefers-color-scheme: dark)');

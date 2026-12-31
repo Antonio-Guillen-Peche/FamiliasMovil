@@ -1,10 +1,9 @@
 // Una única fuente de datos. No hay configuración remota ni un segundo grupo.
 export const REPO = 'Aguillenpeche/familias-datos';
 export const ADMIN = document.documentElement.dataset.mode === 'admin';
-const PRUEBAS_V3 = document.documentElement.dataset.pruebas === 'v3';
-export const DEMO = PRUEBAS_V3 || new URLSearchParams(location.search).has('demo');
+export const DEMO = new URLSearchParams(location.search).has('demo');
 export const INDIVIDUAL = !DEMO && document.documentElement.dataset.individual === '1';
-const NS = (PRUEBAS_V3 ? 'familias-movil:v3-pruebas:' : 'familias-movil:1:') + new URL('./', location.href).pathname + ':';
+const NS = 'familias-movil:1:' + new URL('./', location.href).pathname + ':';
 export const P =
   NS + (DEMO ? 'demo:' : 'grupo:') + (ADMIN ? 'admin:' : 'familias:');
 export const AVP = {
