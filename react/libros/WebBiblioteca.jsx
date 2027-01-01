@@ -9,7 +9,7 @@ import {
 import marcaBerrueco from '../biblioteca/public/marca.svg';
 import marcaBerruecoNoche from './berrueco-noche.svg';
 import bizum from './bizum.svg';
-import { guardarTema, temaInicial } from './tema';
+import { guardarTema, seguirSistema, temaInicial } from './tema';
 import './libros.css';
 
 const tiempoParaDios = 'https://antonio-guillen-peche.github.io/esencial-web/';
@@ -642,7 +642,7 @@ function Apoyo({ numero }) {
 }
 
 function WebBiblioteca() {
-  const { libros, origen, fase, sesion, entrando, aviso, bizum: numero } =
+  const { libros, origen, fase, comprobado, sesion, entrando, aviso, bizum: numero } =
     useSyncExternalStore(suscribir, estadoBiblioteca);
   const [hash, navegar] = useState(() => location.hash);
   const [tema, cambiar] = useState(temaInicial);
@@ -673,7 +673,6 @@ function WebBiblioteca() {
     window.addEventListener('hashchange', cambiarRuta);
     window.addEventListener('popstate', cambiarRuta);
     const terminar = iniciarBiblioteca();
-    window.dispatchEvent(new Event('biblioteca-preparada'));
     return () => {
       window.removeEventListener('hashchange', cambiarRuta);
       window.removeEventListener('popstate', cambiarRuta);
@@ -710,6 +709,17 @@ function WebBiblioteca() {
       window.scrollTo(0, 0);
     }
   }, [hash, rutaColeccion, directorio]);
+
+  useEffect(() => seguirSistema(cambiar), []);
+
+  // El esqueleto se retira cuando están los libros y se sabe si hay sesión: así el menú no cambia después.
+  useEffect(() => {
+    if (fase === 'cargando') return;
+    const avisarLista = () => window.dispatchEvent(new Event('biblioteca-preparada'));
+    if (comprobado) return avisarLista();
+    const plazo = window.setTimeout(avisarLista, 900);
+    return () => window.clearTimeout(plazo);
+  }, [fase, comprobado]);
 
   function navegarPorEnlace(evento) {
     if (evento.defaultPrevented || evento.button !== 0 ||

@@ -22,7 +22,7 @@ let catalogoEnDirecto = false;
 let actualizacionesEnDirecto = 0;
 let vencimiento;
 let descarga;
-let estado = { libros: [], origen: '', fase: 'cargando', sesion: false, entrando: false, aviso: '', bizum: '' };
+let estado = { libros: [], origen: '', fase: 'cargando', comprobado: false, sesion: false, entrando: false, aviso: '', bizum: '' };
 const cambios = new Set();
 
 export function suscribir(funcion) {
@@ -308,13 +308,21 @@ export function iniciarBiblioteca() {
     await inicial;
     token = sesion;
     await cargarBiblioteca();
-  }).catch(() => actualizar({ aviso: 'Vuelve a entrar con tu cuenta de Familias.' }));
+    await comprobacion?.resultado;
+  }).catch(() => actualizar({ aviso: 'Vuelve a entrar con tu cuenta de Familias.' }))
+    .finally(() => actualizar({ comprobado: true }));
   const renovarSiVisible = () => {
     if (document.hidden) return;
     escucharCatalogo();
     if (!catalogoEnDirecto || token) void cargarBiblioteca();
   };
-  const restaurar = (evento) => { if (evento.persisted) location.reload(); };
+  const restaurar = (evento) => {
+    // Volver atrás conserva la página tal como estaba; solo se renuevan los datos.
+    if (!evento.persisted) return;
+    actualizar({ entrando: false });
+    detenerEscucha();
+    renovarSiVisible();
+  };
   const intervalo = window.setInterval(renovarSiVisible, 120000);
   document.addEventListener('visibilitychange', renovarSiVisible);
   window.addEventListener('online', renovarSiVisible);

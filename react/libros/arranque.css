@@ -8,14 +8,8 @@
   --tinta-apertura: #141622;
   --sello-apertura: var(--sello-apertura-normal);
 }
-:root:is([data-apertura-biblioteca="espera"], [data-apertura-biblioteca="salida"]) {
-  overflow: hidden;
-  background: var(--fondo-apertura);
-}
-[data-apertura-biblioteca="espera"] #raiz { visibility: hidden; }
-[data-apertura-biblioteca="salida"] #raiz :is(
-  .cabecera, .entrada, .pagina-colecciones > h1, .pagina-coleccion > h1, .ficha-texto > h1
-) { visibility: hidden; }
+:root[data-apertura-biblioteca="espera"] { background: var(--fondo-apertura); }
+[data-apertura-biblioteca="espera"] :is(#raiz, #esqueleto-biblioteca) { visibility: hidden; }
 
 #apertura-biblioteca {
   display: none;
@@ -31,9 +25,9 @@
   user-select: none;
   -webkit-user-select: none;
 }
-:is([data-apertura-biblioteca="espera"], [data-apertura-biblioteca="salida"]) #apertura-biblioteca {
-  display: block;
-}
+:root[data-marca-biblioteca] #apertura-biblioteca { display: block; }
+/* Si algo falla antes de los estilos, el aviso también se ve en el navegador. */
+#apertura-biblioteca:has(> a:not([hidden])) { display: block; }
 .identidad-apertura {
   display: grid;
   height: clamp(85%, var(--alto-apertura, 100svh), 115%);
@@ -67,17 +61,8 @@
 }
 #reintentar-apertura[hidden] { display: none; }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-apertura-biblioteca="salida"] #apertura-biblioteca {
-    opacity: 0;
-    transition: opacity 235ms ease-in-out 50ms;
-  }
-  [data-apertura-biblioteca="salida"] .identidad-apertura {
-    opacity: 0;
-    transition: opacity 150ms ease-out;
-  }
-  [data-apertura-biblioteca="entrada"] #raiz :is(
-    .cabecera, .entrada, .pagina-colecciones > h1, .pagina-coleccion > h1, .ficha-texto > h1
-  ) { animation: entrada-biblioteca 190ms ease-out both; }
-  @keyframes entrada-biblioteca { from { opacity: 0; } to { opacity: 1; } }
+#apertura-biblioteca.salida {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease-in-out;
 }

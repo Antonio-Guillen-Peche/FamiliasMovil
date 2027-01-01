@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#151925">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Biblioteca">
@@ -29,32 +29,28 @@
     <a id="reintentar-apertura" href="./" hidden>Volver a intentar</a>
   </div>
   <div class="fondo-barra-estado" aria-hidden="true"></div>
-  <div id="raiz">
-    <div class="carga-inicial-biblioteca">
-      <header class="cabecera" aria-hidden="true">
-        <div class="ancho cabecera-interior">
-          <div class="marca"><span class="marca-inicial"></span><span lang="en">by Godworker</span></div>
-          <div class="cabecera-controles">
-            <span class="control-inicial"></span><span class="control-inicial"></span>
-          </div>
-        </div>
-      </header>
-      <main id="contenido" class="ancho">
-        <section class="entrada" id="portada" aria-labelledby="titulo">
+  <div id="raiz"></div>
+  <div id="esqueleto-biblioteca">
+    <header class="cabecera" aria-hidden="true">
+      <div class="ancho cabecera-interior">
+        <div class="marca"><span class="marca-inicial"></span><span lang="en">by Godworker</span></div>
+        <div class="cabecera-controles"><span class="control-inicial"></span><span class="control-inicial"></span></div>
+      </div>
+    </header>
+    <div class="ancho">
+      <noscript><p>Activa JavaScript para consultar la Biblioteca Godworker.</p></noscript>
+      <div class="esqueleto-portada" aria-hidden="true">
+        <div class="entrada">
           <div>
-            <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
+            <p class="titulo-esqueleto">Biblioteca<span>.</span></p>
             <p class="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
           </div>
-          <div class="busqueda campo-carga" aria-hidden="true"></div>
-        </section>
-        <noscript><p>Activa JavaScript para consultar la Biblioteca Godworker.</p></noscript>
+          <div class="busqueda campo-carga"></div>
+        </div>
         <div class="escaparate con-destacado">
-          <section class="colecciones-portada" aria-labelledby="titulo-colecciones-portada">
-            <div class="cabecera-colecciones">
-              <h2 id="titulo-colecciones-portada">Colecciones</h2>
-              <span class="ver-colecciones" aria-hidden="true"></span>
-            </div>
-            <div class="colecciones-rejilla" aria-hidden="true">
+          <div class="colecciones-portada">
+            <div class="cabecera-colecciones"><span class="barra-carga"></span></div>
+            <div class="colecciones-rejilla">
               <div class="tarjeta-coleccion"><div class="coleccion-carga">
                 <div class="coleccion-ilustracion"></div>
                 <div class="tarjeta-coleccion-texto"><div class="lineas-carga"></div></div>
@@ -68,42 +64,105 @@
                 <div class="tarjeta-coleccion-texto"><div class="lineas-carga"></div></div>
               </div></div>
             </div>
-          </section>
-          <div class="destacado destacado-carga" aria-hidden="true">
+          </div>
+          <div class="destacado destacado-carga">
             <div class="destacado-titulo-carga"></div>
             <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
             <div class="destacado-texto lineas-carga"></div>
           </div>
-          <section class="catalogo" aria-labelledby="titulo-catalogo">
+          <div class="catalogo">
             <div class="cabecera-catalogo">
-              <div>
-                <h2 id="titulo-catalogo">El catálogo</h2>
-                <p id="recuento" class="recuento" role="status">Cargando los libros…</p>
+              <div class="lineas-carga"></div>
+              <div class="filtros">
+                <div class="filtro-lista campo-carga"></div><div class="filtro-lista campo-carga"></div><div class="filtro-lista campo-carga"></div>
               </div>
             </div>
-            <div class="estanteria estanteria-carga" aria-hidden="true">
-              <div class="libro">
-                <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
-                <div class="libro-datos"><div class="lineas-carga"></div></div>
-              </div>
-              <div class="libro">
-                <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
-                <div class="libro-datos"><div class="lineas-carga"></div></div>
-              </div>
-              <div class="libro">
-                <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
-                <div class="libro-datos"><div class="lineas-carga"></div></div>
-              </div>
-              <div class="libro">
-                <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
-                <div class="libro-datos"><div class="lineas-carga"></div></div>
-              </div>
+            <div class="estanteria estanteria-carga">
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
             </div>
-            <a class="enlace reintentar-inicio" href="./">Volver a intentar</a>
-          </section>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            </div>
+          </div>
         </div>
-      </main>
+      </div>
+      <div class="esqueleto-coleccion" aria-hidden="true">
+        <span class="barra-carga volver-carga"></span>
+        <div class="banda-carga"></div>
+        <span class="barra-carga titulo-carga"></span>
+        <div class="estanteria estanteria-carga">
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+            <div class="libro">
+              <div class="espacio-cubierta"><span class="cubierta cubierta-carga"></span></div>
+              <div class="libro-datos"><div class="lineas-carga"></div></div>
+            </div>
+        </div>
+      </div>
+      <div class="esqueleto-ficha ficha" aria-hidden="true">
+        <span class="barra-carga volver-carga"></span>
+        <div class="ficha-interior">
+          <div class="espacio-cubierta campo-carga"><span class="cubierta cubierta-carga"></span></div>
+          <div class="ficha-texto"><span class="barra-carga titulo-carga"></span><div class="lineas-carga"></div><div class="lineas-carga"></div><div class="lineas-carga"></div></div>
+        </div>
+      </div>
+      <a class="enlace reintentar-inicio" href="./">Volver a intentar</a>
     </div>
+    <p class="saltar" role="status">Cargando los libros…</p>
   </div>
   <!-- estilos de Biblioteca -->
 </body>

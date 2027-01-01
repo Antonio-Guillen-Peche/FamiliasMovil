@@ -1,13 +1,18 @@
 const claveTema = 'biblioteca.web.tema';
 
-function leerTema() {
+const sistema = matchMedia('(prefers-color-scheme: dark)');
+const temaSistema = () => sistema.matches ? 'noche' : 'normal';
+
+// Sin una elección propia, la web sigue el modo claro u oscuro del dispositivo.
+function temaElegido() {
   try {
     const guardado = localStorage.getItem(claveTema) ?? localStorage.getItem('biblioteca.visor.tema');
-    return !guardado || guardado === 'noche' ? 'noche' : 'normal';
+    return !guardado || guardado === 'auto' ? '' : guardado === 'noche' ? 'noche' : 'normal';
   } catch {
-    return 'noche';
+    return '';
   }
 }
+const leerTema = () => temaElegido() || temaSistema();
 
 function aplicarTema(tema) {
   document.documentElement.dataset.temaBiblioteca = tema;
@@ -17,7 +22,37 @@ function aplicarTema(tema) {
 
 export function guardarTema(tema) {
   aplicarTema(tema);
-  try { localStorage.setItem(claveTema, tema); } catch { /* El tema funciona durante esta visita. */ }
+  // Elegir el mismo modo que tiene el dispositivo devuelve la web a automático.
+  try { localStorage.setItem(claveTema, tema === temaSistema() ? 'auto' : tema); } catch { /* El tema funciona durante esta visita. */ }
+}
+
+// Al salir, iOS fotografía la página en claro y en oscuro para el selector de aplicaciones.
+// Solo cuenta el modo que queda fijo con la página a la vista, y se aplica sin transiciones.
+export function seguirSistema(alCambiar) {
+  let anterior = temaSistema();
+  let espera;
+  function revisar() {
+    clearTimeout(espera);
+    if (document.hidden) return;
+    espera = setTimeout(() => {
+      const actual = temaSistema();
+      if (document.hidden || actual === anterior) return;
+      anterior = actual;
+      if (temaElegido()) return;
+      document.documentElement.toggleAttribute('data-sin-transiciones', true);
+      aplicarTema(actual);
+      alCambiar(actual);
+      requestAnimationFrame(() => requestAnimationFrame(() =>
+        document.documentElement.removeAttribute('data-sin-transiciones')));
+    }, 120);
+  }
+  sistema.addEventListener('change', revisar);
+  document.addEventListener('visibilitychange', revisar);
+  return () => {
+    clearTimeout(espera);
+    sistema.removeEventListener('change', revisar);
+    document.removeEventListener('visibilitychange', revisar);
+  };
 }
 
 export const temaInicial = leerTema();

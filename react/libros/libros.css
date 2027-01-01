@@ -251,13 +251,13 @@ p { text-wrap: pretty; }
 }
 .entrada .busqueda { width: min(100%, 20rem); flex: 0 1 20rem; }
 .rotulo { color: var(--rojo); font-size: .94rem; font-weight: 800; }
-.entrada h1, .pagina-colecciones h1, .pagina-coleccion h1 {
+.entrada h1, .titulo-esqueleto, .pagina-colecciones h1, .pagina-coleccion h1 {
   font-size: clamp(3.2rem, 6vw, 5.7rem);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -.068em;
 }
-.entrada h1 span { color: var(--oro); }
+.entrada :is(h1, .titulo-esqueleto) span { color: var(--oro); }
 #contenido :is(h1, h2, h3):not(#titulo)::after {
   content: ".";
   content: "." / "";
@@ -350,6 +350,7 @@ p { text-wrap: pretty; }
 .coleccion-panoramica > picture { display: block; width: 100%; height: 100%; min-height: 0; }
 .coleccion-panoramica > picture > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (min-width: 700px) {
+  .banda-carga { aspect-ratio: 4; }
   .pagina-coleccion > .coleccion-panoramica { aspect-ratio: 4; }
 }
 .filtros-coleccion { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: 1.15rem; }
@@ -475,7 +476,36 @@ p { text-wrap: pretty; }
 .lineas-carga::before { width: 82%; height: .85rem; }
 .lineas-carga::after { width: 48%; height: .62rem; }
 .destacado-titulo-carga { grid-area: titulo; width: min(70%, 9rem); height: 1.05rem; }
-.carga-inicial-biblioteca :has(> noscript > p) :is(.campo-carga, .escaparate) { display: none; }
+body { position: relative; }
+#esqueleto-biblioteca {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--papel);
+}
+#esqueleto-biblioteca.salida {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease-in-out;
+}
+#esqueleto-biblioteca .ancho:has(> noscript > p) > :is([class^="esqueleto-"], a) { display: none; }
+[class^="esqueleto-"] { display: none; }
+:root[data-ruta-biblioteca="portada"] .esqueleto-portada,
+:root[data-ruta-biblioteca="coleccion"] .esqueleto-coleccion,
+:root[data-ruta-biblioteca="ficha"] .esqueleto-ficha { display: block; }
+.barra-carga { display: block; width: min(60%, 12rem); height: 1.6rem; border-radius: .45rem; background: var(--carga-bloque); }
+.cabecera-colecciones > .barra-carga { margin-block: .58rem; }
+.volver-carga { width: 8.5rem; height: 1rem; margin-block: .9rem 1.35rem; }
+.titulo-carga { width: min(80%, 20rem); height: clamp(2.4rem, 5vw, 3.6rem); margin-block: 1rem; }
+.banda-carga { aspect-ratio: 2.12; border-radius: 1rem; background: var(--carga-bloque); }
+.esqueleto-coleccion { margin-top: clamp(1rem, 2.5vw, 2rem); }
+.ficha-texto > .lineas-carga { width: 100%; margin-top: 1rem; }
+.cabecera-catalogo > .lineas-carga { min-height: 3.3rem; align-content: center; }
+.filtro-lista.campo-carga { min-width: 8rem; }
+.filtro-lista.campo-carga::after { content: none; }
+:root[data-sin-transiciones] *, :root[data-sin-transiciones] *::before, :root[data-sin-transiciones] *::after { transition: none !important; }
 .reintentar-inicio {
   display: inline-flex;
   align-items: center;
@@ -650,7 +680,7 @@ p { text-wrap: pretty; }
 @media (max-width: 49rem) {
   .ficha-interior { grid-template-columns: 1fr; }
   .entrada { flex-direction: column; align-items: start; }
-  .entrada h1 { font-size: clamp(2.9rem, 10.5vw, 4.4rem); }
+  .entrada :is(h1, .titulo-esqueleto) { font-size: clamp(2.9rem, 10.5vw, 4.4rem); }
   .entrada .busqueda { flex: 0 1 auto; }
   .ficha .espacio-cubierta { max-width: 24rem; width: 100%; margin-inline: auto; }
   .filtros { width: 100%; }
@@ -699,6 +729,11 @@ p { text-wrap: pretty; }
 @media (prefers-reduced-motion: no-preference) {
   .boton { transition: background .16s ease, color .16s ease; }
   .cubierta { transition: transform .18s ease; }
+  .cubierta img { transition: opacity .2s ease-out; }
+  #esqueleto-biblioteca :is(.campo-carga, .coleccion-carga, .estanteria-carga, .destacado-carga, .barra-carga, .banda-carga, .control-inicial, .lineas-carga) {
+    animation: latido-carga 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes latido-carga { from { opacity: 1; } to { opacity: .62; } }
   .aviso-bizum:not(:empty) { animation: mostrar-aviso .17s ease-out; }
   @keyframes mostrar-aviso { from { opacity: 0; } to { opacity: 1; } }
 }
