@@ -277,22 +277,21 @@ function Elegir({ m }: { m: Pantalla }) {
         <p className="rotulo">{m.group}</p>
         <h1>¿Cuál es tu familia?</h1>
       </section>
+      <div data-buscador="">
       {m.families.length > 6 && (
-        <label className="buscar">
-          <svg className="trazo" aria-hidden="true" viewBox="0 0 24 24">
-            <circle cx="10.5" cy="10.5" r="7" />
-            <path d="m16 16 5 5" />
-          </svg>
+        <div data-buscador-campo="" role="search"><campo-buscador>
           <input
             type="search"
+            enterKeyHint="search"
             aria-label="Buscar familia"
             placeholder="Buscar familia"
             autoComplete="off"
             value={consulta}
             onChange={(e) => escribir(e.target.value)}
           />
-        </label>
+        </campo-buscador></div>
       )}
+      <div data-buscador-resultados="">
       {lista.length ? (
         <div className="list propia">
           {lista.map((f) => (
@@ -322,6 +321,8 @@ function Elegir({ m }: { m: Pantalla }) {
           )}
         </div>
       )}
+      </div>
+      </div>
       <p className="foot">
         <a href="#" data-a="salir">
           Salir

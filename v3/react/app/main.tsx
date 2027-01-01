@@ -20,6 +20,8 @@ import './color-app.css';
 import './v3.css';
 import './vidrio.css';
 import './desplazamiento.css';
+import './buscador-comun.css';
+import './buscador-comun.js';
 
 const invitacion = INDIVIDUAL && !ADMIN && location.hash.startsWith('#invitacion=')
   ? location.hash.slice('#invitacion='.length) : '';
