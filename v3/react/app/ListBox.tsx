@@ -19,11 +19,7 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
 
   useLayoutEffect(() => {
     const item = lista.current?.querySelector<HTMLElement>('[data-activa=true]');
-    if (!item || !lista.current) return;
-    const area = lista.current.getBoundingClientRect();
-    const fila = item.getBoundingClientRect();
-    if (fila.top < area.top) lista.current.scrollTop += fila.top - area.top;
-    else if (fila.bottom > area.bottom) lista.current.scrollTop += fila.bottom - area.bottom;
+    if (item) item.scrollIntoView({block:'nearest'});
   }, [idActivo, consulta]);
 
   function elegir(o: Opcion) {
@@ -67,12 +63,15 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
   }
   return (
     <Hoja id={id} clase="lista-panel" titulo={titulo} cerrar={cerrar}>
-      <div data-buscador="">
       {conBusqueda && (
-        <div data-buscador-campo=""><campo-buscador>
+        <div className="lista-buscar">
+          <svg viewBox="0 0 24 24" className="trazo" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7" />
+            <path d="m16 16 5 5" />
+          </svg>
           <input
             ref={buscador}
-            type="search"
+            type="text"
             role="combobox"
             inputMode={numeros ? 'numeric' : 'search'}
             enterKeyHint="go"
@@ -89,12 +88,25 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
             onChange={(e) => buscar(e.target.value)}
             onKeyDown={teclado}
           />
-        </campo-buscador></div>
+          {consulta && (
+            <button
+              type="button"
+              aria-label="Borrar búsqueda"
+              onClick={() => {
+                buscar('');
+                buscador.current?.focus({ preventScroll: true });
+              }}
+            >
+              <svg className="trazo" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 6 12 12M6 18 18 6" />
+              </svg>
+            </button>
+          )}
+        </div>
       )}
       <div
         ref={lista}
         className="lista-opciones"
-        data-buscador-resultados=""
         role="listbox"
         id={idLista}
         tabIndex={0}
@@ -126,7 +138,6 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
           No hay coincidencias
         </p>
       )}
-      </div>
     </Hoja>
   );
 }

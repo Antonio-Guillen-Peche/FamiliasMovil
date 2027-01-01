@@ -5,8 +5,7 @@ import {incluirEstilos} from "./estilos-biblioteca.mjs";
 import {build} from "vite";
 import {resolve} from "node:path";
 // La guía y las fichas comparten el mismo PNG. Su URL cambia al renovar el icono.
-const recursos=resolve("../../react/biblioteca/public");
-const iconos=resolve(recursos,"iconos");
+const iconos=resolve("biblioteca/public/iconos");
 const rutasIconos=Object.fromEntries(readdirSync(iconos).filter(f=>f.endsWith(".png")).map(f=>{
   const version=createHash("sha256").update(readFileSync(resolve(iconos,f))).digest("hex").slice(0,12);
   return [f.slice(0,-4),"./iconos/"+f+"?v="+version];
@@ -17,7 +16,7 @@ await build({configFile:resolve("vite.config.ts"),build:{outDir:acceso}});
 // La biblioteca no comparte el arranque ni el servicio sin conexión de la aplicación.
 // Conserva el panel y los recursos de páginas que el navegador aún puede tener en caché.
 await build({
-  configFile:false,root:resolve("biblioteca"),base:"./",publicDir:recursos,
+  configFile:false,root:resolve("biblioteca"),base:"./",
   define:{"import.meta.env.ICONOS_APPS":JSON.stringify(rutasIconos)},
   build:{outDir:resolve("../biblioteca"),emptyOutDir:false,target:["es2022","safari16"]}
 });

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { filtrarAvisos } from './tablon-v3.js';
 
 export type AvisoAdmin = {
@@ -19,6 +19,7 @@ export function AvisosAdmin({ avisos }: { avisos: AvisoAdmin[] }) {
   const [filtro, elegir] = useState('todos');
   const titulo = useId();
   const busqueda = useId();
+  const entrada = useRef<HTMLInputElement>(null);
   const visibles: AvisoAdmin[] = filtrarAvisos(avisos, filtro, consulta);
   const categorias = avisos.some((aviso) => aviso.tipo === 'charla') ? [...filtros, ['charla', 'Charlas']] : filtros;
 
@@ -29,18 +30,20 @@ export function AvisosAdmin({ avisos }: { avisos: AvisoAdmin[] }) {
         <span role="status">{visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}</span>
       </header>
       {avisos.length ? (
-        <div data-buscador="">
+        <>
           <label className="avisos-v3-etiqueta" htmlFor={busqueda}>Buscar avisos</label>
-          <div data-buscador-campo="" role="search"><campo-buscador>
-            <input id={busqueda} type="search" enterKeyHint="search" value={consulta}
+          <div className="avisos-v3-busqueda">
+            <input id={busqueda} ref={entrada} type="search" value={consulta}
               placeholder="Buscar por título o contenido" onChange={(e) => buscar(e.currentTarget.value)} />
-          </campo-buscador></div>
+            {consulta && (
+              <button type="button" aria-label="Borrar búsqueda" onClick={() => { buscar(''); entrada.current?.focus(); }}>Borrar</button>
+            )}
+          </div>
           <div className="avisos-v3-filtros" role="group" aria-label="Filtrar avisos">
             {categorias.map(([id, etiqueta]) => (
               <button key={id} type="button" aria-pressed={id === filtro} onClick={() => elegir(id)}>{etiqueta}</button>
             ))}
           </div>
-          <div data-buscador-resultados="">
           {visibles.length ? (
             <div className="list">
               {visibles.map((aviso) => (
@@ -51,8 +54,7 @@ export function AvisosAdmin({ avisos }: { avisos: AvisoAdmin[] }) {
               ))}
             </div>
           ) : <p className="empty">Ningún aviso coincide con la búsqueda y el filtro.</p>}
-          </div>
-        </div>
+        </>
       ) : <p className="empty">Todavía no hay avisos publicados.</p>}
     </section>
   );
