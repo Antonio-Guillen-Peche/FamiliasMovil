@@ -119,7 +119,9 @@ function Cubierta({ libro, inmediata = false, ...atributos }) {
   const { id, clavePublica } = libro;
   const clave = claveDeCubierta(libro);
   const disponible = libro.portada;
-  const src = imagen?.clave === clave && disponible ? imagen.url : '';
+  const actual = imagen?.clave === clave && disponible ? imagen : null;
+  const src = actual?.url;
+  const pendiente = disponible && !actual?.lista && !actual?.fallo;
 
   useEffect(() => {
     if (!disponible) return;
@@ -130,7 +132,7 @@ function Cubierta({ libro, inmediata = false, ...atributos }) {
       soltar = album.pedir(clave, (signal) => leerCubierta({ id, clavePublica }, signal), (blob) => {
         url = URL.createObjectURL(blob);
         cambiarImagen({ clave, url });
-      });
+      }, () => cambiarImagen({ clave, fallo: true }));
     };
     if (inmediata || !('IntersectionObserver' in window)) {
       cargar();
@@ -151,8 +153,10 @@ function Cubierta({ libro, inmediata = false, ...atributos }) {
 
   return (
     <div className="espacio-cubierta" {...atributos} ref={marco} aria-hidden="true">
-      <span className={'cubierta' + (src ? '' : ' sin-portada')}>
-        {src && <img alt="" decoding="async" src={src} />}
+      <span className={'cubierta' + (pendiente ? ' cubierta-carga' : src ? '' : ' sin-portada')}>
+        {src && <img alt="" decoding="async" src={src}
+          onLoad={() => cambiarImagen((previa) => previa?.url === src ? { ...previa, lista: true } : previa)}
+          onError={() => cambiarImagen((previa) => previa?.url === src ? { clave, fallo: true } : previa)} />}
       </span>
     </div>
   );
@@ -230,7 +234,19 @@ function Estanteria({ libros, coleccion }) {
   );
 }
 
+function EstanteriaEnCarga() {
+  return (
+    <div className="estanteria estanteria-carga" aria-hidden="true">
+      {[0, 1, 2, 3].map((n) => <div className="libro" key={n}>
+        <div className="espacio-cubierta"><span className="cubierta cubierta-carga" /></div>
+        <div className="libro-datos"><div className="lineas-carga" /></div>
+      </div>)}
+    </div>
+  );
+}
+
 function Catalogo({ libros, fase, colecciones, filtros, cambiar, buscar }) {
+  const cargando = fase === 'cargando';
   const tema = colecciones.some((coleccion) => coleccion.clave === filtros.tema) ? filtros.tema : '';
   const visibles = librosFiltrados(libros, { ...filtros, tema });
   const paginas = Math.max(1, Math.ceil(visibles.length / librosPorPagina));
@@ -256,7 +272,9 @@ function Catalogo({ libros, fase, colecciones, filtros, cambiar, buscar }) {
       <div className="cabecera-catalogo">
         <div>
           <h2 id="titulo-catalogo" tabIndex={-1}>El catálogo</h2>
-          <p id="recuento" className="recuento" role="status">{fase === 'lista' && recuento}</p>
+          <p id="recuento" className="recuento" role="status">
+            {cargando ? 'Cargando los libros…' : fase === 'lista' && recuento}
+          </p>
         </div>
         {!!libros.length && <div className="filtros">
           <div className="filtro-lista">
@@ -277,12 +295,12 @@ function Catalogo({ libros, fase, colecciones, filtros, cambiar, buscar }) {
           </div>}
         </div>}
       </div>
-      <EstadoCatalogo fase={fase} vacio={visibles.length ? '' : mensaje} />
+      {!cargando && <EstadoCatalogo fase={fase} vacio={visibles.length ? '' : mensaje} />}
       {!!(tema || filtros.texto.trim()) && <button className="enlace" type="button" onClick={() => {
         cambiar({ ...filtros, texto: '', tema: '', pagina: 1 });
         buscar.current?.focus();
       }}>Quitar filtros</button>}
-      <Estanteria libros={visibles.slice(desde, hasta)} />
+      {cargando ? <EstanteriaEnCarga /> : <Estanteria libros={visibles.slice(desde, hasta)} />}
       {paginas > 1 && <nav className="paginacion-catalogo" aria-label="Paginación del catálogo">
         <Boton secundario disabled={pagina === 1} onClick={() => pasarPagina(pagina - 1)}>
           <span aria-hidden="true">←</span> Anterior
@@ -334,6 +352,19 @@ function TarjetasColeccion({ colecciones }) {
   );
 }
 
+function ColeccionesEnCarga() {
+  return (
+    <div className="colecciones-rejilla" aria-hidden="true">
+      {[0, 1, 2].map((n) => <div className="tarjeta-coleccion" key={n}>
+        <div className="coleccion-carga">
+          <div className="coleccion-ilustracion" />
+          <div className="tarjeta-coleccion-texto"><div className="lineas-carga" /></div>
+        </div>
+      </div>)}
+    </div>
+  );
+}
+
 function Destacado({ libro }) {
   return (
     <aside className="destacado" aria-labelledby="titulo-destacado">
@@ -354,6 +385,7 @@ function Inicio({ libros, fase, colecciones, oculto, recordarFicha }) {
   const [filtros, cambiar] = useState({ ...filtrosIniciales, pagina: 1 });
   const [azar] = useState(Math.random);
   const buscar = useRef(null);
+  const cargando = fase === 'cargando';
   const buscando = Boolean(filtros.texto.trim());
   const lecturaDestacada = useMemo(() => {
     const conPortada = libros.filter((libro) => libro.portada);
@@ -374,20 +406,25 @@ function Inicio({ libros, fase, colecciones, oculto, recordarFicha }) {
           <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
           <p className="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
         </div>
-        {Boolean(libros.length) && <Busqueda texto={filtros.texto} buscar={buscar}
-          cambiar={(texto) => cambiar({ ...filtros, texto, pagina: 1 })} />}
+        {cargando ? <div className="busqueda campo-carga" aria-hidden="true" /> :
+          Boolean(libros.length) && <Busqueda texto={filtros.texto} buscar={buscar}
+            cambiar={(texto) => cambiar({ ...filtros, texto, pagina: 1 })} />}
       </section>
-      <div className={destacado ? 'escaparate con-destacado' : 'escaparate'}>
-        {!buscando && sugeridas.length > 0 && <section className="colecciones-portada" aria-labelledby="titulo-colecciones-portada">
+      <div className={cargando || destacado ? 'escaparate con-destacado' : 'escaparate'}>
+        {!buscando && (cargando || sugeridas.length > 0) && <section className="colecciones-portada" aria-labelledby="titulo-colecciones-portada">
           <div className="cabecera-colecciones">
             <h2 id="titulo-colecciones-portada">Colecciones</h2>
             <a className="ver-colecciones" href="#colecciones" aria-label="Ver todas las colecciones">
               {colecciones.length > 3 ? 'Ver las ' + colecciones.length : 'Ver todas'} <span aria-hidden="true">→</span>
             </a>
           </div>
-          <TarjetasColeccion colecciones={sugeridas} />
+          {cargando ? <ColeccionesEnCarga /> : <TarjetasColeccion colecciones={sugeridas} />}
         </section>}
-        {destacado && <Destacado libro={destacado} />}
+        {cargando ? <div className="destacado destacado-carga" aria-hidden="true">
+          <div className="destacado-titulo-carga" />
+          <div className="espacio-cubierta"><span className="cubierta cubierta-carga" /></div>
+          <div className="destacado-texto lineas-carga" />
+        </div> : destacado && <Destacado libro={destacado} />}
         <Catalogo libros={libros} fase={fase} colecciones={colecciones} filtros={filtros} cambiar={cambiar} buscar={buscar} />
       </div>
     </div>
@@ -400,7 +437,8 @@ function DirectorioColecciones({ colecciones, fase }) {
       <a className="volver" href="#catalogo"><span aria-hidden="true">←</span>Volver al catálogo</a>
       <h1 id="titulo-colecciones" tabIndex={-1}>Colecciones</h1>
       <EstadoCatalogo fase={fase} vacio={colecciones.length ? '' : 'Todavía no hay colecciones publicadas.'} />
-      {colecciones.length > 0 && <TarjetasColeccion colecciones={colecciones} />}
+      {fase === 'cargando' ? <ColeccionesEnCarga /> :
+        colecciones.length > 0 && <TarjetasColeccion colecciones={colecciones} />}
     </section>
   );
 }

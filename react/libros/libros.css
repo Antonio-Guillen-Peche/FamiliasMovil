@@ -28,6 +28,8 @@
   --secundario-linea: #424d68;
   --tarjeta-coleccion: #242d42;
   --tarjeta-ilustracion: #364260;
+  --carga-fondo: #232733;
+  --carga-bloque: #333945;
   --margen: clamp(1.15rem, 5.75vw, 5.7rem);
   --alto-fondo-estado: 0px;
   --margen-superior-cabecera: .75rem;
@@ -63,6 +65,8 @@
   --secundario-linea: #d6deed;
   --tarjeta-coleccion: #fff;
   --tarjeta-ilustracion: #e0e6f4;
+  --carga-fondo: #edeff3;
+  --carga-bloque: #dce0e7;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -305,7 +309,7 @@ p { text-wrap: pretty; }
 .ver-colecciones { display: inline-flex; gap: .45rem; align-items: center; min-height: 2.75rem; color: var(--texto); font-size: .86rem; font-weight: 750; white-space: nowrap; }
 .colecciones-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.65rem, 1.2vw, 1rem); }
 .tarjeta-coleccion { min-width: 0; }
-.tarjeta-coleccion a { display: flex; height: 100%; flex-direction: column; overflow: hidden; border: 1px solid var(--secundario-linea); border-radius: 1rem; background: var(--tarjeta-coleccion); }
+.tarjeta-coleccion > :is(a, .coleccion-carga) { display: flex; height: 100%; flex-direction: column; overflow: hidden; border: 1px solid var(--secundario-linea); border-radius: 1rem; background: var(--tarjeta-coleccion); }
 .coleccion-ilustracion { display: grid; place-items: center; aspect-ratio: 2.12; min-width: 0; overflow: hidden; background: var(--tarjeta-ilustracion); }
 .coleccion-ilustracion > img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 34%; }
 .coleccion-ilustracion .espacio-cubierta { width: 100%; height: 100%; padding: .4rem; aspect-ratio: auto; background: transparent; }
@@ -439,6 +443,23 @@ p { text-wrap: pretty; }
 .cubierta.sin-portada {
   background: var(--tela-vacia) url('./godworker.svg') center / 1.8rem auto no-repeat;
 }
+.cubierta.cubierta-carga { background: var(--carga-bloque); }
+.cubierta.cubierta-carga img { opacity: 0; }
+.campo-carga,
+.tarjeta-coleccion .coleccion-carga,
+.estanteria-carga .libro .espacio-cubierta,
+.destacado.destacado-carga {
+  border-color: var(--carga-fondo);
+  background: var(--carga-fondo);
+}
+.coleccion-carga .coleccion-ilustracion { background: var(--carga-bloque); }
+.lineas-carga { display: grid; width: min(100%, 12rem); gap: .42rem; }
+.lineas-carga::before,
+.lineas-carga::after,
+.destacado-titulo-carga { content: ''; display: block; border-radius: .3rem; background: var(--carga-bloque); }
+.lineas-carga::before { width: 82%; height: .85rem; }
+.lineas-carga::after { width: 48%; height: .62rem; }
+.destacado-titulo-carga { grid-area: titulo; width: min(70%, 9rem); height: 1.05rem; }
 .libro-datos { padding-top: .72rem; }
 .libro h3 { font-size: clamp(1rem, 1.8vw, 1.25rem); letter-spacing: -.034em; line-height: 1.28; }
 .libro-metadatos {
@@ -645,7 +666,7 @@ p { text-wrap: pretty; }
   .filtro-lista select { padding-inline: .62rem 1.6rem; }
   .filtro-lista::after { right: .68rem; }
   .colecciones-portada .colecciones-rejilla { grid-template-columns: 1fr; }
-  .colecciones-portada .tarjeta-coleccion a { flex-direction: row; }
+  .colecciones-portada .tarjeta-coleccion > :is(a, .coleccion-carga) { flex-direction: row; }
   .colecciones-portada .coleccion-ilustracion { width: 38%; min-height: 4.85rem; aspect-ratio: auto; flex: none; }
   .colecciones-portada .tarjeta-coleccion-texto { padding-inline: .75rem; }
 }

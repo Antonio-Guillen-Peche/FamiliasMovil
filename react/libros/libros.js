@@ -264,7 +264,9 @@ async function obtenerBiblioteca() {
 }
 
 export function cargarBiblioteca() {
-  carga ??= obtenerBiblioteca().finally(() => { carga = undefined; });
+  if (carga) return carga;
+  if (estado.fase === 'error') actualizar({ fase: 'cargando' });
+  carga = obtenerBiblioteca().finally(() => { carga = undefined; });
   return carga;
 }
 

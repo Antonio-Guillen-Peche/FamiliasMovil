@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from "react";
 
 type Obtener=(signal:AbortSignal)=>Promise<Blob>;
-type Tarea={cargar:Obtener;control:AbortController;recibir:Set<(b:Blob)=>void>;activa:boolean};
+type Suscripcion={mostrar:(b:Blob)=>void;fallo?:()=>void};
+type Tarea={cargar:Obtener;control:AbortController;recibir:Set<Suscripcion>;activa:boolean};
 
 // Cada sesión tiene su propio álbum. Solo almacena portadas, nunca libros ni credenciales.
 export class Portadas{
@@ -20,7 +21,7 @@ export class Portadas{
     }
   }
   cerrar(){this.conservar(new Set())}
-  pedir(clave:string,cargar:Obtener,mostrar:(b:Blob)=>void){
+  pedir(clave:string,cargar:Obtener,mostrar:(b:Blob)=>void,fallo?:()=>void){
     const guardada=this.fotos.get(clave);
     if(guardada){
       this.fotos.delete(clave);this.fotos.set(clave,guardada);
@@ -32,10 +33,11 @@ export class Portadas{
       tarea={cargar,control:new AbortController(),recibir:new Set(),activa:false};
       this.pendientes.set(clave,tarea);
     }
-    tarea.recibir.add(mostrar);
+    const suscripcion={mostrar,fallo};
+    tarea.recibir.add(suscripcion);
     this.avanzar();
     return ()=>{
-      tarea.recibir.delete(mostrar);
+      tarea.recibir.delete(suscripcion);
       if(!tarea.recibir.size&&!tarea.activa&&this.pendientes.get(clave)===tarea)this.pendientes.delete(clave);
     };
   }
@@ -45,11 +47,14 @@ export class Portadas{
       if(t.activa)continue;
       this.activas++;t.activa=true;
       void t.cargar(t.control.signal).then(b=>{
-        if(t.control.signal.aborted||!b.size)return;
+        if(t.control.signal.aborted)return;
+        if(!b.size)throw new Error('Portada vacía.');
         this.fotos.set(clave,b);this.bytes+=b.size;
         while(this.fotos.size>48||this.bytes>12*1024*1024)this.borrar(this.fotos.keys().next().value!);
-        for(const mostrar of t.recibir)mostrar(b);
-      }).catch(()=>{/* Mantiene el marcador y permite reintentar al volver a la ficha. */}).finally(()=>{
+        for(const {mostrar} of t.recibir)mostrar(b);
+      }).catch(()=>{
+        if(!t.control.signal.aborted)for(const {fallo} of t.recibir)fallo?.();
+      }).finally(()=>{
         if(this.pendientes.get(clave)===t)this.pendientes.delete(clave);
         this.activas--;this.avanzar();
       });
