@@ -64,6 +64,8 @@ await writeFile(archivoPortada, portada
 const acceso = await readFile(new URL('../biblioteca.html', import.meta.url), 'utf8');
 const temaAcceso = `<style>
   .entrada > .instalar { display: none !important; }
+  html, body, * { scrollbar-width: none !important; }
+  ::-webkit-scrollbar { display: none; }
   html[data-tema-biblioteca="noche"] {
     color-scheme: dark;
     --paper: #151925;
