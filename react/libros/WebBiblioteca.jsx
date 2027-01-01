@@ -673,6 +673,7 @@ function WebBiblioteca() {
     window.addEventListener('hashchange', cambiarRuta);
     window.addEventListener('popstate', cambiarRuta);
     const terminar = iniciarBiblioteca();
+    window.dispatchEvent(new Event('biblioteca-preparada'));
     return () => {
       window.removeEventListener('hashchange', cambiarRuta);
       window.removeEventListener('popstate', cambiarRuta);

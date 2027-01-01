@@ -11,16 +11,230 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Biblioteca">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rCRVojUZ7jWfEpDN5yNtWgByK/rPocuLFC1rUliH2KA='; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; img-src 'self' blob: data:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <script>(()=>{const a="biblioteca.web.tema";function n(){try{const e=localStorage.getItem(a)??localStorage.getItem("biblioteca.visor.tema");return!e||e==="noche"?"noche":"normal"}catch{return"noche"}}function o(e){document.documentElement.dataset.temaBiblioteca=e,document.querySelector('meta[name="theme-color"]')?.setAttribute("content",e==="noche"?"#151925":"#f9faff"),document.querySelector('meta[name="color-scheme"]')?.setAttribute("content",e==="noche"?"dark":"light")}function r(e){o(e);try{localStorage.setItem(a,e)}catch{}}const t=n();document.documentElement.dataset.temaBiblioteca!==t&&o(t);const c=navigator.userAgent.includes("iPad")||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;c&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches)&&document.documentElement.toggleAttribute("data-ipad-biblioteca",!0);})();</script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-R04xCPUuJZnE/RamSY7gDXfI4q46X8uBQ0D3bpDIFTc='; style-src 'self' 'sha256-NsdQfEzMAXoT19EPgApd2cmipHvvOE4e/3xlbXglYnA='; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; img-src 'self' blob: data:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <style>@font-face{font-family:Manrope;src:url("./manrope-B6Sd7_ZV.woff2") format("woff2");font-weight:200 800;font-display:swap;}
+:root{--sello-apertura-noche:url(data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIyOS41IDE1LjQgMTAwLjIgMTI1Ij4KPGRlZnM+CjxnPgo8ZyBpZD0iZ2x5cGgtMC0wIj4KPHBhdGggZD0iTSAzLjA0Njg3NSAwIEwgMjEuNjM2NzE5IDAgTCAyMS42MzY3MTkgLTIuMzk4NDM4IEwgNS42OTkyMTkgLTIuMzk4NDM4IEwgNS42OTkyMTkgLTEzLjc3MzQzOCBMIDIwLjM3ODkwNiAtMTMuNzczNDM4IEwgMjAuMzc4OTA2IC0xNi4xNzE4NzUgTCA1LjY5OTIxOSAtMTYuMTcxODc1IEwgNS42OTkyMTkgLTI2Ljg4MjgxMiBMIDIxLjYzNjcxOSAtMjYuODgyODEyIEwgMjEuNjM2NzE5IC0yOS4yODEyNSBMIDMuMDQ2ODc1IC0yOS4yODEyNSBaIE0gMy4wNDY4NzUgMCAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMS0wIj4KPHBhdGggZD0iTSAzLjA0Njg3NSAwIEwgMjAuMTQwNjI1IDAgTCAyMC4xNDA2MjUgLTIuMzk4NDM4IEwgNS43MTg3NSAtMi4zOTg0MzggTCA1LjcxODc1IC0yOS4yODEyNSBMIDMuMDQ2ODc1IC0yOS4yODEyNSBaIE0gMy4wNDY4NzUgMCAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMi0wIj4KPHBhdGggZD0iTSAxLjg4NjcxOSAwIEwgMTQuOTUzMTI1IDAgQyAyMS40NTcwMzEgMCAyNS4xMzI4MTIgLTMuNDE3OTY5IDI1LjEzMjgxMiAtOC4yNzM0MzggQyAyNS4xMzI4MTIgLTEyLjQxNzk2OSAyMi4zMjQyMTkgLTE1LjA5Mzc1IDE4LjY2Nzk2OSAtMTUuMzI4MTI1IEwgMTguNjY3OTY5IC0xNS4zNjcxODggQyAyMS45Njg3NSAtMTYuMDkzNzUgMjQuMTEzMjgxIC0xOC40NzI2NTYgMjQuMTEzMjgxIC0yMS44NTE1NjIgQyAyNC4xMTMyODEgLTI2LjIzNDM3NSAyMC41NzQyMTkgLTI5LjI4MTI1IDE0LjA3MDMxMiAtMjkuMjgxMjUgTCAxLjg4NjcxOSAtMjkuMjgxMjUgWiBNIDguNzg1MTU2IC01LjQyMTg3NSBMIDguNzg1MTU2IC0xMi4yNDIxODggTCAxMy44MzU5MzggLTEyLjI0MjE4OCBDIDE2LjM3MTA5NCAtMTIuMjQyMTg4IDE3LjkyMTg3NSAtMTAuOTA2MjUgMTcuOTIxODc1IC04Ljc4NTE1NiBDIDE3LjkyMTg3NSAtNi42Nzk2ODggMTYuMzQ3NjU2IC01LjQyMTg3NSAxMy43OTI5NjkgLTUuNDIxODc1IFogTSA4Ljc4NTE1NiAtMTcuMzkwNjI1IEwgOC43ODUxNTYgLTIzLjg1NTQ2OSBMIDEzLjQwMjM0NCAtMjMuODU1NDY5IEMgMTUuNjYwMTU2IC0yMy44NTU0NjkgMTcuMDU4NTk0IC0yMi41OTc2NTYgMTcuMDU4NTk0IC0yMC42MzI4MTIgQyAxNy4wNTg1OTQgLTE4LjY0ODQzOCAxNS42NjAxNTYgLTE3LjM5MDYyNSAxMy40MDIzNDQgLTE3LjM5MDYyNSBaIE0gOC43ODUxNTYgLTE3LjM5MDYyNSAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMi0xIj4KPHBhdGggZD0iTSAxLjg4NjcxOSAwIEwgMjMuNjk5MjE5IDAgTCAyMy42OTkyMTkgLTYuMDExNzE5IEwgOC45NjA5MzggLTYuMDExNzE5IEwgOC45NjA5MzggLTExLjc4OTA2MiBMIDIyLjU3ODEyNSAtMTEuNzg5MDYyIEwgMjIuNTc4MTI1IC0xNy42MjUgTCA4Ljk2MDkzOCAtMTcuNjI1IEwgOC45NjA5MzggLTIzLjI2NTYyNSBMIDIzLjY5OTIxOSAtMjMuMjY1NjI1IEwgMjMuNjk5MjE5IC0yOS4yODEyNSBMIDEuODg2NzE5IC0yOS4yODEyNSBaIE0gMS44ODY3MTkgMCAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMi0yIj4KPHBhdGggZD0iTSAxNS4wOTM3NSAwLjQ3MjY1NiBDIDIyLjI0NjA5NCAwLjQ3MjY1NiAyNy40MzM1OTQgLTMuOTEwMTU2IDI4LjMxNjQwNiAtMTAuNjMyODEyIEwgMjEuMjAzMTI1IC0xMC42MzI4MTIgQyAyMC41NzQyMTkgLTcuNTI3MzQ0IDE4LjM1NTQ2OSAtNS42OTkyMTkgMTUuMjEwOTM4IC01LjY5OTIxOSBDIDEwLjY5MTQwNiAtNS42OTkyMTkgOC4xMzY3MTkgLTkuMDU4NTk0IDguMTM2NzE5IC0xNC42MjEwOTQgQyA4LjEzNjcxOSAtMjAuMTk5MjE5IDEwLjcxMDkzOCAtMjMuNTgyMDMxIDE1LjIxMDkzOCAtMjMuNTgyMDMxIEMgMTguMzU1NDY5IC0yMy41ODIwMzEgMjAuNTkzNzUgLTIxLjczNDM3NSAyMS4xODM1OTQgLTE4LjYwOTM3NSBMIDI4LjMxNjQwNiAtMTguNjA5Mzc1IEMgMjcuNDUzMTI1IC0yNS4zMjgxMjUgMjIuMjQ2MDk0IC0yOS43NSAxNS4wOTM3NSAtMjkuNzUgQyA3LjA1NDY4OCAtMjkuNzUgMS4wMjM0MzggLTI0LjE5MTQwNiAxLjAyMzQzOCAtMTQuNjIxMDk0IEMgMS4wMjM0MzggLTUuMTI4OTA2IDcuMDU0Njg4IDAuNDcyNjU2IDE1LjA5Mzc1IDAuNDcyNjU2IFogTSAxNS4wOTM3NSAwLjQ3MjY1NiAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMy0wIj4KPHBhdGggZD0iTSAxLjg4NjcxOSAwIEwgOC45NjA5MzggMCBMIDguOTYwOTM4IC05LjcyNjU2MiBMIDEzLjUxOTUzMSAtOS43MjY1NjIgTCAxOC4yOTY4NzUgMCBMIDI1Ljc2MTcxOSAwIEwgMjAuMTQwNjI1IC0xMS4xNjAxNTYgQyAyMy4yMDcwMzEgLTEyLjc1MzkwNiAyNC45OTYwOTQgLTE1LjYyMTA5NCAyNC45OTYwOTQgLTE5LjM3NSBDIDI0Ljk5NjA5NCAtMjUuNDQ5MjE5IDIwLjczMDQ2OSAtMjkuMjgxMjUgMTMuOTUzMTI1IC0yOS4yODEyNSBMIDEuODg2NzE5IC0yOS4yODEyNSBaIE0gOC45NjA5MzggLTE1LjI4OTA2MiBMIDguOTYwOTM4IC0yMy40ODQzNzUgTCAxMy40NjA5MzggLTIzLjQ4NDM3NSBDIDE2LjMwODU5NCAtMjMuNDg0Mzc1IDE4LjA3ODEyNSAtMjEuODcxMDk0IDE4LjA3ODEyNSAtMTkuMzc1IEMgMTguMDc4MTI1IC0xNi44OTg0MzggMTYuMzA4NTk0IC0xNS4yODkwNjIgMTMuNDgwNDY5IC0xNS4yODkwNjIgWiBNIDguOTYwOTM4IC0xNS4yODkwNjIgIi8+CjwvZz4KPGcgaWQ9ImdseXBoLTMtMSI+CjxwYXRoIGQ9Ik0gMTQuMTg3NSAwLjQ3MjY1NiBDIDIxLjYzNjcxOSAwLjQ3MjY1NiAyNi41MDc4MTIgLTMuODMyMDMxIDI2LjUwNzgxMiAtMTAuMjk2ODc1IEwgMjYuNTA3ODEyIC0yOS4yODEyNSBMIDE5LjYxMzI4MSAtMjkuMjgxMjUgTCAxOS42MTMyODEgLTEwLjg2NzE4OCBDIDE5LjYxMzI4MSAtNy43NjE3MTkgMTcuNDQ5MjE5IC01LjU0Mjk2OSAxNC4xODc1IC01LjU0Mjk2OSBDIDEwLjk0NTMxMiAtNS41NDI5NjkgOC43NDYwOTQgLTcuNzgxMjUgOC43NDYwOTQgLTEwLjg2NzE4OCBMIDguNzQ2MDk0IC0yOS4yODEyNSBMIDEuODQ3NjU2IC0yOS4yODEyNSBMIDEuODQ3NjU2IC0xMC4yOTY4NzUgQyAxLjg0NzY1NiAtMy44MzIwMzEgNi42OTkyMTkgMC40NzI2NTYgMTQuMTg3NSAwLjQ3MjY1NiBaIE0gMTQuMTg3NSAwLjQ3MjY1NiAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMy0yIj4KPHBhdGggZD0iTSAxNS4wMzEyNSAwLjQ3MjY1NiBDIDIyLjkzMzU5NCAwLjQ3MjY1NiAyOS4wMjM0MzggLTUuMDg5ODQ0IDI5LjAyMzQzOCAtMTQuNjIxMDk0IEMgMjkuMDIzNDM4IC0yNC4xNzE4NzUgMjIuOTMzNTk0IC0yOS43NSAxNS4wMzEyNSAtMjkuNzUgQyA3LjA5Mzc1IC0yOS43NSAxLjAyMzQzOCAtMjQuMTcxODc1IDEuMDIzNDM4IC0xNC42MjEwOTQgQyAxLjAyMzQzOCAtNS4xMjg5MDYgNy4wOTM3NSAwLjQ3MjY1NiAxNS4wMzEyNSAwLjQ3MjY1NiBaIE0gMTUuMDMxMjUgLTUuNjk5MjE5IEMgMTAuODI4MTI1IC01LjY5OTIxOSA4LjEzNjcxOSAtOC45NjA5MzggOC4xMzY3MTkgLTE0LjYyMTA5NCBDIDguMTM2NzE5IC0yMC4zMDA3ODEgMTAuODI4MTI1IC0yMy41ODIwMzEgMTUuMDMxMjUgLTIzLjU4MjAzMSBDIDE5LjIxODc1IC0yMy41ODIwMzEgMjEuOTEwMTU2IC0yMC4zMDA3ODEgMjEuOTEwMTU2IC0xNC42MjEwOTQgQyAyMS45MTAxNTYgLTguOTYwOTM4IDE5LjIxODc1IC01LjY5OTIxOSAxNS4wMzEyNSAtNS42OTkyMTkgWiBNIDE1LjAzMTI1IC01LjY5OTIxOSAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtNC0wIj4KPHBhdGggZD0iTSA1LjEyODkwNiAwLjM3NSBDIDcuMTcxODc1IDAuMzc1IDguODI0MjE5IC0xLjI3NzM0NCA4LjgyNDIxOSAtMy4zMzk4NDQgQyA4LjgyNDIxOSAtNS4zODI4MTIgNy4xNzE4NzUgLTcuMDM1MTU2IDUuMTI4OTA2IC03LjAzNTE1NiBDIDMuMDg1OTM4IC03LjAzNTE1NiAxLjQzMzU5NCAtNS4zODI4MTIgMS40MzM1OTQgLTMuMzM5ODQ0IEMgMS40MzM1OTQgLTEuMjc3MzQ0IDMuMDg1OTM4IDAuMzc1IDUuMTI4OTA2IDAuMzc1IFogTSA1LjEyODkwNiAwLjM3NSAiLz4KPC9nPgo8L2c+CjxjbGlwUGF0aCBpZD0iY2xpcC0wIj4KPHBhdGggY2xpcC1ydWxlPSJub256ZXJvIiBkPSJNIDAgMCBMIDE1NS45MDYyNSAwIEwgMTU1LjkwNjI1IDE1NS45MDYyNSBMIDAgMTU1LjkwNjI1IFogTSAwIDAgIi8+CjwvY2xpcFBhdGg+CjxjbGlwUGF0aCBpZD0iY2xpcC0xIj4KPHBhdGggY2xpcC1ydWxlPSJub256ZXJvIiBkPSJNIDAgMCBMIDE1NS45MDYyNSAwIEwgMTU1LjkwNjI1IDE1NS45MDYyNSBMIDAgMTU1LjkwNjI1IFogTSAwIDAgIi8+CjwvY2xpcFBhdGg+CjwvZGVmcz4KPGcgZmlsbD0icmdiKDU0LjExOTg3MyUsIDU0LjExOTg3MyUsIDU0LjExOTg3MyUpIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0wLTAiIHg9IjI4LjkxMDE1NSIgeT0iNDQuOTk5OTk4Ii8+CjwvZz4KPGcgZmlsbD0icmdiKDU0LjExOTg3MyUsIDU0LjExOTg3MyUsIDU0LjExOTg3MyUpIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0xLTAiIHg9IjUxLjE1Mzk4OSIgeT0iNDQuOTk5OTk4Ii8+CjwvZz4KPGcgZmlsbD0iI2Y1ZjZmYyIgZmlsbC1vcGFjaXR5PSIxIj4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMi0wIiB4PSIyOC45MTAxNTUiIHk9Ijc2LjQ5OTk5NyIvPgo8L2c+CjxnIGZpbGw9IiNmNWY2ZmMiIGZpbGwtb3BhY2l0eT0iMSI+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTItMSIgeD0iNTMuMzM1NjgiIHk9Ijc2LjQ5OTk5NyIvPgo8L2c+CjxnIGZpbGw9IiNmNWY2ZmMiIGZpbGwtb3BhY2l0eT0iMSI+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTMtMCIgeD0iMjguOTEwMTU1IiB5PSIxMDcuOTk5OTk2Ii8+CjwvZz4KPGcgZmlsbD0iI2Y1ZjZmYyIgZmlsbC1vcGFjaXR5PSIxIj4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMy0wIiB4PSI1My43Njc5NjkiIHk9IjEwNy45OTk5OTYiLz4KPC9nPgo8ZyBmaWxsPSIjZjVmNmZjIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0zLTEiIHg9Ijc4LjYyNTc4MiIgeT0iMTA3Ljk5OTk5NiIvPgo8L2c+CjxnIGZpbGw9IiNmNWY2ZmMiIGZpbGwtb3BhY2l0eT0iMSI+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTItMSIgeD0iMTA1LjM2OTk0OSIgeT0iMTA3Ljk5OTk5NiIvPgo8L2c+CjxnIGZpbGw9IiNmNWY2ZmMiIGZpbGwtb3BhY2l0eT0iMSI+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTItMiIgeD0iMjguOTEwMTU1IiB5PSIxMzkuNDk5OTk0Ii8+CjwvZz4KPGcgZmlsbD0iI2Y1ZjZmYyIgZmlsbC1vcGFjaXR5PSIxIj4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMy0yIiB4PSI1Ni41Nzc4NDgiIHk9IjEzOS40OTk5OTQiLz4KPC9nPgo8ZyBmaWxsPSJyZ2IoNjkuMDE4NTU1JSwgNTQuMTE5ODczJSwgMjkuMDE5MTY1JSkiIGZpbGwtb3BhY2l0eT0iMSI+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTQtMCIgeD0iODMuMjQ5OTk3IiB5PSIxMzkuNDk5OTk0Ii8+CjwvZz4KPC9zdmc+Cg==);--sello-apertura-normal:url(data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIyOS41IDE1LjQgMTAwLjIgMTI1Ij4KPGRlZnM+CjxnPgo8ZyBpZD0iZ2x5cGgtMC0wIj4KPHBhdGggZD0iTSAzLjA0Njg3NSAwIEwgMjEuNjM2NzE5IDAgTCAyMS42MzY3MTkgLTIuMzk4NDM4IEwgNS42OTkyMTkgLTIuMzk4NDM4IEwgNS42OTkyMTkgLTEzLjc3MzQzOCBMIDIwLjM3ODkwNiAtMTMuNzczNDM4IEwgMjAuMzc4OTA2IC0xNi4xNzE4NzUgTCA1LjY5OTIxOSAtMTYuMTcxODc1IEwgNS42OTkyMTkgLTI2Ljg4MjgxMiBMIDIxLjYzNjcxOSAtMjYuODgyODEyIEwgMjEuNjM2NzE5IC0yOS4yODEyNSBMIDMuMDQ2ODc1IC0yOS4yODEyNSBaIE0gMy4wNDY4NzUgMCAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMS0wIj4KPHBhdGggZD0iTSAzLjA0Njg3NSAwIEwgMjAuMTQwNjI1IDAgTCAyMC4xNDA2MjUgLTIuMzk4NDM4IEwgNS43MTg3NSAtMi4zOTg0MzggTCA1LjcxODc1IC0yOS4yODEyNSBMIDMuMDQ2ODc1IC0yOS4yODEyNSBaIE0gMy4wNDY4NzUgMCAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMi0wIj4KPHBhdGggZD0iTSAxLjg4NjcxOSAwIEwgMTQuOTUzMTI1IDAgQyAyMS40NTcwMzEgMCAyNS4xMzI4MTIgLTMuNDE3OTY5IDI1LjEzMjgxMiAtOC4yNzM0MzggQyAyNS4xMzI4MTIgLTEyLjQxNzk2OSAyMi4zMjQyMTkgLTE1LjA5Mzc1IDE4LjY2Nzk2OSAtMTUuMzI4MTI1IEwgMTguNjY3OTY5IC0xNS4zNjcxODggQyAyMS45Njg3NSAtMTYuMDkzNzUgMjQuMTEzMjgxIC0xOC40NzI2NTYgMjQuMTEzMjgxIC0yMS44NTE1NjIgQyAyNC4xMTMyODEgLTI2LjIzNDM3NSAyMC41NzQyMTkgLTI5LjI4MTI1IDE0LjA3MDMxMiAtMjkuMjgxMjUgTCAxLjg4NjcxOSAtMjkuMjgxMjUgWiBNIDguNzg1MTU2IC01LjQyMTg3NSBMIDguNzg1MTU2IC0xMi4yNDIxODggTCAxMy44MzU5MzggLTEyLjI0MjE4OCBDIDE2LjM3MTA5NCAtMTIuMjQyMTg4IDE3LjkyMTg3NSAtMTAuOTA2MjUgMTcuOTIxODc1IC04Ljc4NTE1NiBDIDE3LjkyMTg3NSAtNi42Nzk2ODggMTYuMzQ3NjU2IC01LjQyMTg3NSAxMy43OTI5NjkgLTUuNDIxODc1IFogTSA4Ljc4NTE1NiAtMTcuMzkwNjI1IEwgOC43ODUxNTYgLTIzLjg1NTQ2OSBMIDEzLjQwMjM0NCAtMjMuODU1NDY5IEMgMTUuNjYwMTU2IC0yMy44NTU0NjkgMTcuMDU4NTk0IC0yMi41OTc2NTYgMTcuMDU4NTk0IC0yMC42MzI4MTIgQyAxNy4wNTg1OTQgLTE4LjY0ODQzOCAxNS42NjAxNTYgLTE3LjM5MDYyNSAxMy40MDIzNDQgLTE3LjM5MDYyNSBaIE0gOC43ODUxNTYgLTE3LjM5MDYyNSAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMi0xIj4KPHBhdGggZD0iTSAxLjg4NjcxOSAwIEwgMjMuNjk5MjE5IDAgTCAyMy42OTkyMTkgLTYuMDExNzE5IEwgOC45NjA5MzggLTYuMDExNzE5IEwgOC45NjA5MzggLTExLjc4OTA2MiBMIDIyLjU3ODEyNSAtMTEuNzg5MDYyIEwgMjIuNTc4MTI1IC0xNy42MjUgTCA4Ljk2MDkzOCAtMTcuNjI1IEwgOC45NjA5MzggLTIzLjI2NTYyNSBMIDIzLjY5OTIxOSAtMjMuMjY1NjI1IEwgMjMuNjk5MjE5IC0yOS4yODEyNSBMIDEuODg2NzE5IC0yOS4yODEyNSBaIE0gMS44ODY3MTkgMCAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMi0yIj4KPHBhdGggZD0iTSAxNS4wOTM3NSAwLjQ3MjY1NiBDIDIyLjI0NjA5NCAwLjQ3MjY1NiAyNy40MzM1OTQgLTMuOTEwMTU2IDI4LjMxNjQwNiAtMTAuNjMyODEyIEwgMjEuMjAzMTI1IC0xMC42MzI4MTIgQyAyMC41NzQyMTkgLTcuNTI3MzQ0IDE4LjM1NTQ2OSAtNS42OTkyMTkgMTUuMjEwOTM4IC01LjY5OTIxOSBDIDEwLjY5MTQwNiAtNS42OTkyMTkgOC4xMzY3MTkgLTkuMDU4NTk0IDguMTM2NzE5IC0xNC42MjEwOTQgQyA4LjEzNjcxOSAtMjAuMTk5MjE5IDEwLjcxMDkzOCAtMjMuNTgyMDMxIDE1LjIxMDkzOCAtMjMuNTgyMDMxIEMgMTguMzU1NDY5IC0yMy41ODIwMzEgMjAuNTkzNzUgLTIxLjczNDM3NSAyMS4xODM1OTQgLTE4LjYwOTM3NSBMIDI4LjMxNjQwNiAtMTguNjA5Mzc1IEMgMjcuNDUzMTI1IC0yNS4zMjgxMjUgMjIuMjQ2MDk0IC0yOS43NSAxNS4wOTM3NSAtMjkuNzUgQyA3LjA1NDY4OCAtMjkuNzUgMS4wMjM0MzggLTI0LjE5MTQwNiAxLjAyMzQzOCAtMTQuNjIxMDk0IEMgMS4wMjM0MzggLTUuMTI4OTA2IDcuMDU0Njg4IDAuNDcyNjU2IDE1LjA5Mzc1IDAuNDcyNjU2IFogTSAxNS4wOTM3NSAwLjQ3MjY1NiAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMy0wIj4KPHBhdGggZD0iTSAxLjg4NjcxOSAwIEwgOC45NjA5MzggMCBMIDguOTYwOTM4IC05LjcyNjU2MiBMIDEzLjUxOTUzMSAtOS43MjY1NjIgTCAxOC4yOTY4NzUgMCBMIDI1Ljc2MTcxOSAwIEwgMjAuMTQwNjI1IC0xMS4xNjAxNTYgQyAyMy4yMDcwMzEgLTEyLjc1MzkwNiAyNC45OTYwOTQgLTE1LjYyMTA5NCAyNC45OTYwOTQgLTE5LjM3NSBDIDI0Ljk5NjA5NCAtMjUuNDQ5MjE5IDIwLjczMDQ2OSAtMjkuMjgxMjUgMTMuOTUzMTI1IC0yOS4yODEyNSBMIDEuODg2NzE5IC0yOS4yODEyNSBaIE0gOC45NjA5MzggLTE1LjI4OTA2MiBMIDguOTYwOTM4IC0yMy40ODQzNzUgTCAxMy40NjA5MzggLTIzLjQ4NDM3NSBDIDE2LjMwODU5NCAtMjMuNDg0Mzc1IDE4LjA3ODEyNSAtMjEuODcxMDk0IDE4LjA3ODEyNSAtMTkuMzc1IEMgMTguMDc4MTI1IC0xNi44OTg0MzggMTYuMzA4NTk0IC0xNS4yODkwNjIgMTMuNDgwNDY5IC0xNS4yODkwNjIgWiBNIDguOTYwOTM4IC0xNS4yODkwNjIgIi8+CjwvZz4KPGcgaWQ9ImdseXBoLTMtMSI+CjxwYXRoIGQ9Ik0gMTQuMTg3NSAwLjQ3MjY1NiBDIDIxLjYzNjcxOSAwLjQ3MjY1NiAyNi41MDc4MTIgLTMuODMyMDMxIDI2LjUwNzgxMiAtMTAuMjk2ODc1IEwgMjYuNTA3ODEyIC0yOS4yODEyNSBMIDE5LjYxMzI4MSAtMjkuMjgxMjUgTCAxOS42MTMyODEgLTEwLjg2NzE4OCBDIDE5LjYxMzI4MSAtNy43NjE3MTkgMTcuNDQ5MjE5IC01LjU0Mjk2OSAxNC4xODc1IC01LjU0Mjk2OSBDIDEwLjk0NTMxMiAtNS41NDI5NjkgOC43NDYwOTQgLTcuNzgxMjUgOC43NDYwOTQgLTEwLjg2NzE4OCBMIDguNzQ2MDk0IC0yOS4yODEyNSBMIDEuODQ3NjU2IC0yOS4yODEyNSBMIDEuODQ3NjU2IC0xMC4yOTY4NzUgQyAxLjg0NzY1NiAtMy44MzIwMzEgNi42OTkyMTkgMC40NzI2NTYgMTQuMTg3NSAwLjQ3MjY1NiBaIE0gMTQuMTg3NSAwLjQ3MjY1NiAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtMy0yIj4KPHBhdGggZD0iTSAxNS4wMzEyNSAwLjQ3MjY1NiBDIDIyLjkzMzU5NCAwLjQ3MjY1NiAyOS4wMjM0MzggLTUuMDg5ODQ0IDI5LjAyMzQzOCAtMTQuNjIxMDk0IEMgMjkuMDIzNDM4IC0yNC4xNzE4NzUgMjIuOTMzNTk0IC0yOS43NSAxNS4wMzEyNSAtMjkuNzUgQyA3LjA5Mzc1IC0yOS43NSAxLjAyMzQzOCAtMjQuMTcxODc1IDEuMDIzNDM4IC0xNC42MjEwOTQgQyAxLjAyMzQzOCAtNS4xMjg5MDYgNy4wOTM3NSAwLjQ3MjY1NiAxNS4wMzEyNSAwLjQ3MjY1NiBaIE0gMTUuMDMxMjUgLTUuNjk5MjE5IEMgMTAuODI4MTI1IC01LjY5OTIxOSA4LjEzNjcxOSAtOC45NjA5MzggOC4xMzY3MTkgLTE0LjYyMTA5NCBDIDguMTM2NzE5IC0yMC4zMDA3ODEgMTAuODI4MTI1IC0yMy41ODIwMzEgMTUuMDMxMjUgLTIzLjU4MjAzMSBDIDE5LjIxODc1IC0yMy41ODIwMzEgMjEuOTEwMTU2IC0yMC4zMDA3ODEgMjEuOTEwMTU2IC0xNC42MjEwOTQgQyAyMS45MTAxNTYgLTguOTYwOTM4IDE5LjIxODc1IC01LjY5OTIxOSAxNS4wMzEyNSAtNS42OTkyMTkgWiBNIDE1LjAzMTI1IC01LjY5OTIxOSAiLz4KPC9nPgo8ZyBpZD0iZ2x5cGgtNC0wIj4KPHBhdGggZD0iTSA1LjEyODkwNiAwLjM3NSBDIDcuMTcxODc1IDAuMzc1IDguODI0MjE5IC0xLjI3NzM0NCA4LjgyNDIxOSAtMy4zMzk4NDQgQyA4LjgyNDIxOSAtNS4zODI4MTIgNy4xNzE4NzUgLTcuMDM1MTU2IDUuMTI4OTA2IC03LjAzNTE1NiBDIDMuMDg1OTM4IC03LjAzNTE1NiAxLjQzMzU5NCAtNS4zODI4MTIgMS40MzM1OTQgLTMuMzM5ODQ0IEMgMS40MzM1OTQgLTEuMjc3MzQ0IDMuMDg1OTM4IDAuMzc1IDUuMTI4OTA2IDAuMzc1IFogTSA1LjEyODkwNiAwLjM3NSAiLz4KPC9nPgo8L2c+CjxjbGlwUGF0aCBpZD0iY2xpcC0wIj4KPHBhdGggY2xpcC1ydWxlPSJub256ZXJvIiBkPSJNIDAgMCBMIDE1NS45MDYyNSAwIEwgMTU1LjkwNjI1IDE1NS45MDYyNSBMIDAgMTU1LjkwNjI1IFogTSAwIDAgIi8+CjwvY2xpcFBhdGg+CjxjbGlwUGF0aCBpZD0iY2xpcC0xIj4KPHBhdGggY2xpcC1ydWxlPSJub256ZXJvIiBkPSJNIDAgMCBMIDE1NS45MDYyNSAwIEwgMTU1LjkwNjI1IDE1NS45MDYyNSBMIDAgMTU1LjkwNjI1IFogTSAwIDAgIi8+CjwvY2xpcFBhdGg+CjwvZGVmcz4KPGcgZmlsbD0icmdiKDU0LjExOTg3MyUsIDU0LjExOTg3MyUsIDU0LjExOTg3MyUpIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0wLTAiIHg9IjI4LjkxMDE1NSIgeT0iNDQuOTk5OTk4Ii8+CjwvZz4KPGcgZmlsbD0icmdiKDU0LjExOTg3MyUsIDU0LjExOTg3MyUsIDU0LjExOTg3MyUpIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0xLTAiIHg9IjUxLjE1Mzk4OSIgeT0iNDQuOTk5OTk4Ii8+CjwvZz4KPGcgZmlsbD0icmdiKDYuNjY5NjE3JSwgNi42Njk2MTclLCA2LjY2OTYxNyUpIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0yLTAiIHg9IjI4LjkxMDE1NSIgeT0iNzYuNDk5OTk3Ii8+CjwvZz4KPGcgZmlsbD0icmdiKDYuNjY5NjE3JSwgNi42Njk2MTclLCA2LjY2OTYxNyUpIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0yLTEiIHg9IjUzLjMzNTY4IiB5PSI3Ni40OTk5OTciLz4KPC9nPgo8ZyBmaWxsPSJyZ2IoNi42Njk2MTclLCA2LjY2OTYxNyUsIDYuNjY5NjE3JSkiIGZpbGwtb3BhY2l0eT0iMSI+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTMtMCIgeD0iMjguOTEwMTU1IiB5PSIxMDcuOTk5OTk2Ii8+CjwvZz4KPGcgZmlsbD0icmdiKDYuNjY5NjE3JSwgNi42Njk2MTclLCA2LjY2OTYxNyUpIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC0zLTAiIHg9IjUzLjc2Nzk2OSIgeT0iMTA3Ljk5OTk5NiIvPgo8L2c+CjxnIGZpbGw9InJnYig2LjY2OTYxNyUsIDYuNjY5NjE3JSwgNi42Njk2MTclKSIgZmlsbC1vcGFjaXR5PSIxIj4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMy0xIiB4PSI3OC42MjU3ODIiIHk9IjEwNy45OTk5OTYiLz4KPC9nPgo8ZyBmaWxsPSJyZ2IoNi42Njk2MTclLCA2LjY2OTYxNyUsIDYuNjY5NjE3JSkiIGZpbGwtb3BhY2l0eT0iMSI+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTItMSIgeD0iMTA1LjM2OTk0OSIgeT0iMTA3Ljk5OTk5NiIvPgo8L2c+CjxnIGZpbGw9InJnYig2LjY2OTYxNyUsIDYuNjY5NjE3JSwgNi42Njk2MTclKSIgZmlsbC1vcGFjaXR5PSIxIj4KPHVzZSB4bGluazpocmVmPSIjZ2x5cGgtMi0yIiB4PSIyOC45MTAxNTUiIHk9IjEzOS40OTk5OTQiLz4KPC9nPgo8ZyBmaWxsPSJyZ2IoNi42Njk2MTclLCA2LjY2OTYxNyUsIDYuNjY5NjE3JSkiIGZpbGwtb3BhY2l0eT0iMSI+Cjx1c2UgeGxpbms6aHJlZj0iI2dseXBoLTMtMiIgeD0iNTYuNTc3ODQ4IiB5PSIxMzkuNDk5OTk0Ii8+CjwvZz4KPGcgZmlsbD0icmdiKDY5LjAxODU1NSUsIDU0LjExOTg3MyUsIDI5LjAxOTE2NSUpIiBmaWxsLW9wYWNpdHk9IjEiPgo8dXNlIHhsaW5rOmhyZWY9IiNnbHlwaC00LTAiIHg9IjgzLjI0OTk5NyIgeT0iMTM5LjQ5OTk5NCIvPgo8L2c+Cjwvc3ZnPgo=);}
+:root {
+  --fondo-apertura: #151925;
+  --tinta-apertura: #f5f6fc;
+  --sello-apertura: var(--sello-apertura-noche);
+}
+:root[data-tema-biblioteca="normal"] {
+  --fondo-apertura: #f9faff;
+  --tinta-apertura: #141622;
+  --sello-apertura: var(--sello-apertura-normal);
+}
+:root:is([data-apertura-biblioteca="espera"], [data-apertura-biblioteca="salida"]) {
+  overflow: hidden;
+  background: var(--fondo-apertura);
+}
+[data-apertura-biblioteca="espera"] #raiz { visibility: hidden; }
+[data-apertura-biblioteca="salida"] #raiz :is(
+  .cabecera, .entrada, .pagina-colecciones > h1, .pagina-coleccion > h1, .ficha-texto > h1
+) { visibility: hidden; }
+
+#apertura-biblioteca {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  margin: 0;
+  background: var(--fondo-apertura);
+  color: var(--tinta-apertura);
+  font-family: Manrope, system-ui, sans-serif;
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:is([data-apertura-biblioteca="espera"], [data-apertura-biblioteca="salida"]) #apertura-biblioteca {
+  display: block;
+}
+.identidad-apertura {
+  display: grid;
+  height: clamp(85%, var(--alto-apertura, 100svh), 115%);
+  place-content: center;
+  justify-items: center;
+  gap: clamp(.85rem, 3vw, 1.15rem);
+}
+.sello-apertura {
+  width: min(24vw, calc(var(--alto-apertura, 100svh) * .24), 8rem);
+  aspect-ratio: 100.2 / 125;
+  background: var(--sello-apertura) center / contain no-repeat;
+}
+.nombre-apertura {
+  font-size: clamp(2.1rem, 8.5vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -.05em;
+}
+#reintentar-apertura {
+  position: absolute;
+  inset-inline: 1rem;
+  bottom: max(1.75rem, env(safe-area-inset-bottom));
+  width: max-content;
+  margin-inline: auto;
+  padding: .65rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 2rem;
+  color: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+#reintentar-apertura[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-apertura-biblioteca="salida"] #apertura-biblioteca {
+    opacity: 0;
+    transition: opacity 235ms ease-in-out 50ms;
+  }
+  [data-apertura-biblioteca="salida"] .identidad-apertura {
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+  [data-apertura-biblioteca="entrada"] #raiz :is(
+    .cabecera, .entrada, .pagina-colecciones > h1, .pagina-coleccion > h1, .ficha-texto > h1
+  ) { animation: entrada-biblioteca 190ms ease-out both; }
+  @keyframes entrada-biblioteca { from { opacity: 0; } to { opacity: 1; } }
+}</style>
+<script>(()=>{const a="biblioteca.web.tema";function n(){try{const e=localStorage.getItem(a)??localStorage.getItem("biblioteca.visor.tema");return!e||e==="noche"?"noche":"normal"}catch{return"noche"}}function o(e){document.documentElement.dataset.temaBiblioteca=e,document.querySelector('meta[name="theme-color"]')?.setAttribute("content",e==="noche"?"#151925":"#f9faff"),document.querySelector('meta[name="color-scheme"]')?.setAttribute("content",e==="noche"?"dark":"light")}function r(e){o(e);try{localStorage.setItem(a,e)}catch{}}const t=n();document.documentElement.dataset.temaBiblioteca!==t&&o(t);const c=navigator.userAgent.includes("iPad")||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;c&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches)&&document.documentElement.toggleAttribute("data-ipad-biblioteca",!0);})();
+(() => {
+  const html = document.documentElement;
+  const movimiento = matchMedia('(prefers-reduced-motion: reduce)');
+  const capa = () => document.getElementById('apertura-biblioteca');
+  const raiz = () => document.getElementById('raiz');
+  const reintento = () => document.getElementById('reintentar-apertura');
+  const minimo = 800;
+  let comienzo;
+  let preparada = false;
+  let visible = false;
+  let saliendo = false;
+  let reloj;
+  let cuadro;
+
+  html.dataset.aperturaBiblioteca = 'espera';
+
+  function mostrarReintento() {
+    const enlace = reintento();
+    if (!enlace?.hidden) return;
+    enlace.hidden = false;
+    enlace.addEventListener('click', (evento) => {
+      evento.preventDefault();
+      location.reload();
+    }, { once: true });
+  }
+  const aviso = setTimeout(mostrarReintento, 10000);
+
+  function terminar(animarCabecera = false) {
+    clearTimeout(reloj);
+    clearTimeout(aviso);
+    cancelAnimationFrame(cuadro);
+    window.removeEventListener('biblioteca-preparada', lista);
+    window.removeEventListener('keydown', adelantar, true);
+    document.removeEventListener('load', comprobarEstilo, true);
+    document.removeEventListener('error', falloDeCarga, true);
+    document.removeEventListener('visibilitychange', alOcultar);
+    capa()?.remove();
+    const contenido = raiz();
+    if (contenido) contenido.inert = false;
+    if (animarCabecera && !document.hidden) {
+      html.dataset.aperturaBiblioteca = 'entrada';
+      setTimeout(() => delete html.dataset.aperturaBiblioteca, 190);
+    } else {
+      delete html.dataset.aperturaBiblioteca;
+    }
+  }
+
+  function revelar() {
+    if (saliendo) return;
+    if (movimiento.matches || document.hidden) return terminar();
+    saliendo = true;
+    clearTimeout(reloj);
+    const portada = capa();
+    portada.addEventListener('transitionend', (evento) => {
+      if (evento.target === portada && evento.propertyName === 'opacity') terminar(true);
+    });
+    html.dataset.aperturaBiblioteca = 'salida';
+    reloj = setTimeout(() => terminar(true), 390);
+  }
+
+  function adelantar(evento) {
+    if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.repeat) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    revelar();
+  }
+
+  function alOcultar() {
+    if (document.hidden && visible) terminar();
+  }
+
+  function comprobar() {
+    if (visible || !preparada || comienzo === undefined ||
+        !getComputedStyle(html).getPropertyValue('--papel').trim()) return;
+    visible = true;
+    clearTimeout(aviso);
+    const enlace = reintento();
+    if (enlace) enlace.hidden = true;
+    if (document.hidden) return terminar();
+    capa().addEventListener('click', adelantar);
+    window.addEventListener('keydown', adelantar, true);
+    reloj = setTimeout(revelar, Math.max(0, minimo - (performance.now() - comienzo)));
+  }
+
+  function lista() {
+    preparada = true;
+    comprobar();
+  }
+
+  function comprobarEstilo(evento) {
+    if (evento.target.matches?.('link[data-estilo-biblioteca]')) comprobar();
+  }
+
+  function falloDeCarga(evento) {
+    if (evento.target.matches?.('script[type="module"], link[data-estilo-biblioteca]')) mostrarReintento();
+  }
+
+  function primerCuadro(ahora) {
+    const portada = capa();
+    const contenido = raiz();
+    const estilos = document.getElementById('estilos-arranque');
+    if (!portada || !contenido || !estilos) {
+      cuadro = requestAnimationFrame(primerCuadro);
+      return;
+    }
+    comienzo = ahora;
+    portada.style.setProperty('--alto-apertura', portada.clientHeight + 'px');
+    contenido.inert = true;
+    // WebKit puede esperar una hoja del documento antes de dibujar el primer fotograma.
+    cuadro = requestAnimationFrame(() => {
+      document.head.append(estilos.content);
+      estilos.remove();
+      comprobar();
+    });
+  }
+
+  window.addEventListener('biblioteca-preparada', lista, { once: true });
+  document.addEventListener('load', comprobarEstilo, true);
+  document.addEventListener('error', falloDeCarga, true);
+  document.addEventListener('visibilitychange', alOcultar);
+  cuadro = requestAnimationFrame(primerCuadro);
+})();</script>
   <title>Biblioteca · Godworker</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
-  <script type="module" crossorigin src="./index-Bj8oUtJU.js"></script>
-  <link rel="stylesheet" crossorigin href="./index-C1qhHo2v.css">
+  <link rel="preload" href="./manrope-B6Sd7_ZV.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" crossorigin src="./index-CshPMelP.js"></script>
 </head>
 <body>
+  <div id="apertura-biblioteca" role="status" aria-label="Abriendo Biblioteca">
+    <div class="identidad-apertura">
+      <span class="sello-apertura" aria-hidden="true"></span>
+      <span class="nombre-apertura">Biblioteca</span>
+    </div>
+    <a id="reintentar-apertura" href="./" hidden>Volver a intentar</a>
+  </div>
   <div class="fondo-barra-estado" aria-hidden="true"></div>
   <div id="raiz">
     <div class="carga-inicial-biblioteca">
@@ -98,5 +312,7 @@
       </main>
     </div>
   </div>
+  <template id="estilos-arranque"><link data-estilo-biblioteca rel="stylesheet" crossorigin href="./index-C1qhHo2v.css"></template>
+<noscript><link rel="stylesheet" crossorigin href="./index-C1qhHo2v.css"></noscript>
 </body>
 </html>

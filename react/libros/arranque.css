@@ -1,0 +1,83 @@
+:root {
+  --fondo-apertura: #151925;
+  --tinta-apertura: #f5f6fc;
+  --sello-apertura: var(--sello-apertura-noche);
+}
+:root[data-tema-biblioteca="normal"] {
+  --fondo-apertura: #f9faff;
+  --tinta-apertura: #141622;
+  --sello-apertura: var(--sello-apertura-normal);
+}
+:root:is([data-apertura-biblioteca="espera"], [data-apertura-biblioteca="salida"]) {
+  overflow: hidden;
+  background: var(--fondo-apertura);
+}
+[data-apertura-biblioteca="espera"] #raiz { visibility: hidden; }
+[data-apertura-biblioteca="salida"] #raiz :is(
+  .cabecera, .entrada, .pagina-colecciones > h1, .pagina-coleccion > h1, .ficha-texto > h1
+) { visibility: hidden; }
+
+#apertura-biblioteca {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  margin: 0;
+  background: var(--fondo-apertura);
+  color: var(--tinta-apertura);
+  font-family: Manrope, system-ui, sans-serif;
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:is([data-apertura-biblioteca="espera"], [data-apertura-biblioteca="salida"]) #apertura-biblioteca {
+  display: block;
+}
+.identidad-apertura {
+  display: grid;
+  height: clamp(85%, var(--alto-apertura, 100svh), 115%);
+  place-content: center;
+  justify-items: center;
+  gap: clamp(.85rem, 3vw, 1.15rem);
+}
+.sello-apertura {
+  width: min(24vw, calc(var(--alto-apertura, 100svh) * .24), 8rem);
+  aspect-ratio: 100.2 / 125;
+  background: var(--sello-apertura) center / contain no-repeat;
+}
+.nombre-apertura {
+  font-size: clamp(2.1rem, 8.5vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -.05em;
+}
+#reintentar-apertura {
+  position: absolute;
+  inset-inline: 1rem;
+  bottom: max(1.75rem, env(safe-area-inset-bottom));
+  width: max-content;
+  margin-inline: auto;
+  padding: .65rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 2rem;
+  color: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+#reintentar-apertura[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-apertura-biblioteca="salida"] #apertura-biblioteca {
+    opacity: 0;
+    transition: opacity 235ms ease-in-out 50ms;
+  }
+  [data-apertura-biblioteca="salida"] .identidad-apertura {
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+  [data-apertura-biblioteca="entrada"] #raiz :is(
+    .cabecera, .entrada, .pagina-colecciones > h1, .pagina-coleccion > h1, .ficha-texto > h1
+  ) { animation: entrada-biblioteca 190ms ease-out both; }
+  @keyframes entrada-biblioteca { from { opacity: 0; } to { opacity: 1; } }
+}

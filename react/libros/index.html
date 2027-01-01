@@ -12,14 +12,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Biblioteca">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; img-src 'self' blob: data:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <!-- tema inicial -->
+  <!-- arranque de Biblioteca -->
   <title>Biblioteca · Godworker</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
+  <link rel="preload" href="./manrope.woff2" as="font" type="font/woff2" crossorigin>
   <script type="module" src="./WebBiblioteca.jsx"></script>
 </head>
 <body>
+  <div id="apertura-biblioteca" role="status" aria-label="Abriendo Biblioteca">
+    <div class="identidad-apertura">
+      <span class="sello-apertura" aria-hidden="true"></span>
+      <span class="nombre-apertura">Biblioteca</span>
+    </div>
+    <a id="reintentar-apertura" href="./" hidden>Volver a intentar</a>
+  </div>
   <div class="fondo-barra-estado" aria-hidden="true"></div>
   <div id="raiz">
     <div class="carga-inicial-biblioteca">
@@ -97,5 +105,6 @@
       </main>
     </div>
   </div>
+  <!-- estilos de Biblioteca -->
 </body>
 </html>

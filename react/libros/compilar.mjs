@@ -10,29 +10,25 @@ const { code } = await transformWithEsbuild(tema, fileURLToPath(archivoTema), {
   minify: true,
   target: 'safari16',
 });
-const temaInicial = code.trim();
-const permisoTema = createHash('sha256').update(temaInicial).digest('base64');
-const marcaTema = '<!-- tema inicial -->';
+const leer = (nombre) => readFile(new URL(nombre, import.meta.url), 'utf8');
+const marcaDe = async (nombre) => {
+  const svg = await readFile(new URL(nombre, import.meta.url));
+  return 'url(data:image/svg+xml;base64,' + svg.toString('base64') + ')';
+};
+const [control, estilo, noche, normal] = await Promise.all([
+  leer('./arranque.js'), leer('./arranque.css'),
+  marcaDe('./berrueco-noche.svg'), marcaDe('../biblioteca/public/marca.svg'),
+]);
+const inicio = code.trim() + '\n' + control.trim();
+const permiso = (contenido) => "'sha256-" + createHash('sha256').update(contenido).digest('base64') + "'";
+const marcaInicio = '<!-- arranque de Biblioteca -->';
+const marcaEstilos = '<!-- estilos de Biblioteca -->';
 const politica = "default-src 'self';";
 
 await build({
   configFile: false,
   root: fileURLToPath(new URL('./', import.meta.url)),
   base: './',
-  plugins: [{
-    name: 'tema-biblioteca-en-el-arranque',
-    transformIndexHtml: {
-      order: 'post',
-      handler(html) {
-        if (!html.includes(marcaTema) || !html.includes(politica)) {
-          throw new Error('Falta el punto de entrada del tema de Biblioteca.');
-        }
-        return html
-          .replace(politica, politica + " script-src 'self' 'sha256-" + permisoTema + "';")
-          .replace(marcaTema, () => '<script>' + temaInicial + '</script>');
-      },
-    },
-  }],
   build: {
     outDir: fileURLToPath(new URL('../../libros/', import.meta.url)),
     emptyOutDir: true,
@@ -41,6 +37,28 @@ await build({
     target: ['es2022', 'safari16'],
   },
 });
+
+// La fuente ya tiene su nombre definitivo cuando se firma el estilo inicial.
+const archivoPortada = new URL('../../libros/index.html', import.meta.url);
+const portada = await readFile(archivoPortada, 'utf8');
+const fuente = portada.match(/<link rel="preload" href="([^"]+)" as="font"/)?.[1];
+const estilosWeb = portada.match(/<link rel="stylesheet"[^>]*>/g);
+if (!portada.includes(marcaInicio) || !portada.includes(marcaEstilos) || !portada.includes(politica) ||
+    !fuente || !estilosWeb?.length) {
+  throw new Error('Falta el punto de entrada de Biblioteca.');
+}
+const estilosInicio = '@font-face{font-family:Manrope;src:url("' + fuente +
+  '") format("woff2");font-weight:200 800;font-display:swap;}\n' +
+  ':root{--sello-apertura-noche:' + noche + ';--sello-apertura-normal:' + normal + ';}\n' +
+  estilo.trim();
+const estilosDiferidos = estilosWeb.map((etiqueta) => etiqueta.replace('<link', '<link data-estilo-biblioteca')).join('\n');
+await writeFile(archivoPortada, portada
+  .replace(politica, politica + " script-src 'self' " + permiso(inicio) +
+    "; style-src 'self' " + permiso(estilosInicio) + ';')
+  .replace(marcaInicio, () => '<style>' + estilosInicio + '</style>\n<script>' + inicio + '</script>')
+  .replace(/^[ \t]*<link rel="stylesheet"[^>]*>[ \t]*\r?\n/gm, '')
+  .replace(marcaEstilos, () => '<template id="estilos-arranque">' + estilosDiferidos +
+    '</template>\n<noscript>' + estilosWeb.join('\n') + '</noscript>'), 'utf8');
 
 // Reutiliza el acceso que ya compila Familias en el mismo dominio.
 const acceso = await readFile(new URL('../biblioteca.html', import.meta.url), 'utf8');
