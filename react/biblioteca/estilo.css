@@ -75,3 +75,7 @@ dialog.visor,dialog.instalacion,.instalacion .instalar-cab{background:var(--tarj
  .abrir-portada .marco-foto{transition:transform .2s ease}
  .abrir-portada:hover .marco-foto{transform:translateY(-3px)}
 }
+
+/* Los colores de la Biblioteca, con los nombres que usa buscador.css. */
+[data-buscador]{--paper:var(--papel);--app:var(--tinta)}
+[data-buscador]:not([popover])>[data-buscador-campo]{margin-top:1rem}

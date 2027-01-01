@@ -1,5 +1,8 @@
 import { accesoTienda } from './Tienda';
 import './borde-ios.js';
+import './buscador.css';
+import './buscador.js';
+import './desplazamiento.js';
 import { vigilarActualizaciones } from './actualizaciones.js';
 import '../../base.css';
 import '../../movil.css';

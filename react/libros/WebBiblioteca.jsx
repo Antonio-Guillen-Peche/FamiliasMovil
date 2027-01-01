@@ -11,6 +11,7 @@ import marcaBerruecoNoche from './berrueco-noche.svg';
 import bizum from './bizum.svg';
 import { guardarTema, seguirSistema, temaInicial } from './tema';
 import './libros.css';
+import '../app/desplazamiento.js';
 
 const tiempoParaDios = 'https://antonio-guillen-peche.github.io/esencial-web/';
 const sinTema = 'Sin clasificar';
