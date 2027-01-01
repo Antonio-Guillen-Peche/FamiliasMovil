@@ -2,9 +2,6 @@ import React,{useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {createRoot} from "react-dom/client";
 import "./estilo.css";
-import "../app/buscador.css";
-import "../app/buscador.js";
-import "../app/desplazamiento.js";
 import {Orden,useOrden,Temas,porTemas,temaDe,normalizar} from "./Orden";
 import "./orden.css";
 import {Portadas,usePortada} from "./portadas";
@@ -284,16 +281,12 @@ function Biblioteca(){
         <h1>La colección</h1>
         <p>{libros} {libros===1?"libro":"libros"} · {apps} {apps===1?"app":"apps"}</p>
       </div>
-      <div data-buscador="">
-      <div data-buscador-campo="">
-      <label className="buscador">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
-        <input type="search" value={busca} enterKeyHint="search" onChange={e=>buscar(e.target.value)} placeholder="Título o tema" aria-label="Buscar en la biblioteca"/>
-      </label>
-      </div>
-      <div data-buscador-resultados="">
       <div className="herramientas">
       <nav className="segmentos" aria-label="Colección">{["Todo","Libros","Aplicaciones"].map(f=><button key={f} onClick={()=>{filtrar(f);if(tema!=="*")elegirTema("")}} aria-pressed={filtro===f}>{f}</button>)}</nav>
+      <label className="buscador">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input type="search" value={busca} onChange={e=>buscar(e.target.value)} placeholder="Título o tema" aria-label="Buscar en la biblioteca"/>
+      </label>
       <div className="ordenar">
         <Temas temas={temas} valor={valor} cambiar={elegirTema}/>
         <Orden orden={orden} cambiar={cambiar} todo={filtro==="Todo"}/>
@@ -316,8 +309,6 @@ function Biblioteca(){
           <AccionesObra obra={o} descarga={descarga} guardar={guardar} abrir={()=>leer(o.id)}/>
         </article>)}
       </React.Fragment>)}</div>
-      </div>
-      </div>
       {hayApps&&<GuiaInstalacion/>}
       <div className="pie-sala"><Instalar/></div>
     </main>}
