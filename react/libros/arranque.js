@@ -17,7 +17,8 @@
   html.dataset.aperturaBiblioteca = 'espera';
   html.toggleAttribute('data-marca-biblioteca', Boolean(instalada));
   html.dataset.rutaBiblioteca = ruta.startsWith('#libro=') ? 'ficha' :
-    ruta === '#colecciones' || ruta.startsWith('#coleccion=') ? 'coleccion' : 'portada';
+    ruta === '#colecciones' || ruta.startsWith('#coleccion=') ? 'coleccion' :
+    ruta === '#aplicaciones' ? 'aplicaciones' : 'portada';
 
   const aviso = setTimeout(mostrarReintento, 10000);
   function mostrarReintento() {

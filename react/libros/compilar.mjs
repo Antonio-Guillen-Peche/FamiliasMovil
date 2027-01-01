@@ -108,7 +108,9 @@ const html = await readFile(plantilla, 'utf8');
 const entrada = html.match(/<script[^>]*src="\.\/(panel-[\w-]+\.js)"/)?.[1];
 const errorPanel = 'Revisa la integración con la versión publicada de Administración.';
 if (!entrada) throw new Error(errorPanel);
-if (entrada === original || entrada === actualizado) {
+if (/^panel-temas-[a-f0-9]{12}\.js$/.test(entrada)) {
+  await import('../scripts/temas-panel.mjs');
+} else if (entrada === original || entrada === actualizado) {
   const panel = await readFile(new URL(original, admin), 'utf8');
   const confirmacion = 's.set(l,{txt:o,rev:n.version+1})';
   const leer = 'if(a.accion==="leer")return n;';

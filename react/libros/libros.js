@@ -1,6 +1,7 @@
 import { normalizar, temaDe } from '../biblioteca/Orden';
 import { Portadas } from '../biblioteca/portadas';
 import { catalogoPublico } from '../biblioteca/catalogo-publico.js';
+import { enlaceDeAplicacion } from './proyeccion.js';
 
 const SESSION = 'biblioteca.web.1.sesion';
 const CERRADA = 'biblioteca.web.1.cerrada';
@@ -8,7 +9,7 @@ const PRUEBA = 'biblioteca.eb.1.inicio';
 const ORIGEN_WEB = 'biblioteca.web.1.acceso';
 const VOLVER_LIBRO = 'biblioteca.web.1.libro';
 const paseValido = /^[a-f0-9]{64}$/;
-const esRutaDeBiblioteca = (hash) => hash === '#colecciones' ||
+const esRutaDeBiblioteca = (hash) => hash === '#colecciones' || hash === '#aplicaciones' ||
   hash?.startsWith('#coleccion=') || hash?.startsWith('#libro=');
 export const alfabeto = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 
@@ -22,7 +23,7 @@ let catalogoEnDirecto = false;
 let actualizacionesEnDirecto = 0;
 let vencimiento;
 let descarga;
-let estado = { libros: [], origen: '', fase: 'cargando', comprobado: false, sesion: false, entrando: false, aviso: '', bizum: '' };
+let estado = { libros: [], aplicaciones: [], origen: '', fase: 'cargando', comprobado: false, sesion: false, entrando: false, aviso: '', bizum: '' };
 const cambios = new Set();
 
 export function suscribir(funcion) {
@@ -180,12 +181,21 @@ function prepararLibro(obra) {
 function ponerCatalogo(obras, origen, fase) {
   const libros = obras.filter((obra) =>
     typeof obra?.id === 'string' && typeof obra.titulo === 'string').map(prepararLibro);
-  const nuevaFirma = JSON.stringify([origen, libros]);
+  const aplicaciones = [];
+  if (origen === 'publico') {
+    for (const obra of obras) {
+      const ficha = obra?.aplicacion;
+      const enlace = enlaceDeAplicacion(ficha?.enlace);
+      if (!enlace || typeof ficha.id !== 'string' || typeof ficha.titulo !== 'string') continue;
+      aplicaciones.push({ ...ficha, enlace, clavePublica: ficha.portada || '' });
+    }
+  }
+  const nuevaFirma = JSON.stringify([origen, libros, aplicaciones]);
   if (nuevaFirma === firma && fase === estado.fase) return;
   if (origen !== estado.origen) album.cerrar();
   firma = nuevaFirma;
-  album.conservar(new Set(libros.map(claveDeCubierta)));
-  actualizar({ libros, origen, fase });
+  album.conservar(new Set([...libros.map(claveDeCubierta), ...aplicaciones.map((app) => app.clavePublica).filter(Boolean)]));
+  actualizar({ libros, aplicaciones, origen, fase });
 }
 
 async function leerFamilias(solicitud, actual) {

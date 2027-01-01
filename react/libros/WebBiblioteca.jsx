@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncEx
 import { createRoot } from 'react-dom/client';
 import { normalizar, porTemas } from '../biblioteca/Orden';
 import { IconoTema, Visor } from '../biblioteca/Visor';
+import { usePortada } from '../biblioteca/portadas';
 import {
   album, alfabeto, cargarBiblioteca, cerrarSesion, claveDeCubierta, entrarConFamilias,
   estadoBiblioteca, guardarLibro, iniciarBiblioteca, leerCubierta, leerPdf, suscribir,
@@ -13,10 +14,12 @@ import { guardarTema, seguirSistema, temaInicial } from './tema';
 import './libros.css';
 
 const tiempoParaDios = 'https://antonio-guillen-peche.github.io/esencial-web/';
+const aplicacionesHref = '#aplicaciones';
 const sinTema = 'Sin clasificar';
 const temasDePortada = ['la pregunta', 'conocer la fe', 'empezar a rezar'];
 const ilustraciones = import.meta.glob('./ilustraciones/*.webp', { eager: true, query: '?url', import: 'default' });
 const cabeceras = import.meta.glob('./cabeceras/*.webp', { eager: true, query: '?url', import: 'default' });
+const iconosAplicaciones = import.meta.glob('../biblioteca/public/iconos/*.png', { eager: true, query: '?url', import: 'default' });
 
 const coleccionHref = (clave) => '#coleccion=' + encodeURIComponent(clave);
 const libroHref = (id, coleccion) => '#libro=' + encodeURIComponent(id) +
@@ -44,7 +47,7 @@ function AccesoFamilias({ id, entrando, children, secundario }) {
   );
 }
 
-function Cabecera({ sesion, entrando, salir, noche, cambiarTema }) {
+function Cabecera({ sesion, entrando, salir, noche, cambiarTema, enAplicaciones }) {
   const [menuAbierto, abrirMenu] = useState(false);
   const controles = useRef(null);
   const menu = useRef(null);
@@ -97,6 +100,8 @@ function Cabecera({ sesion, entrando, salir, noche, cambiarTema }) {
           <nav id="navegacion-principal" className={menuAbierto ? 'navegacion abierta' : 'navegacion'} aria-label="Principal">
             <a href="#catalogo" onClick={() => abrirMenu(false)}>Catálogo</a>
             <a href="#colecciones" onClick={() => abrirMenu(false)}>Colecciones</a>
+            <a href={aplicacionesHref} aria-current={enAplicaciones ? 'page' : undefined}
+              onClick={() => abrirMenu(false)}>Aplicaciones móviles</a>
             <a href="#apoyar" onClick={() => abrirMenu(false)}>Apoyar</a>
             {sesion ? <button className="salir" type="button" onClick={() => {
               abrirMenu(false);
@@ -214,10 +219,9 @@ function librosFiltrados(libros, filtros) {
   return filtros.orden === 'alfabetico' ? visibles.sort((a, b) => alfabeto.compare(a.titulo, b.titulo)) : visibles;
 }
 
-function EstadoCatalogo({ fase, vacio }) {
+function EstadoCatalogo({ fase, vacio, cargando = 'Cargando los libros…', error = 'Ahora mismo no podemos mostrar el catálogo.' }) {
   if (fase === 'lista' && !vacio) return null;
-  const texto = fase === 'error' ? 'Ahora mismo no podemos mostrar el catálogo.' :
-    fase === 'lista' ? vacio : 'Cargando los libros…';
+  const texto = fase === 'error' ? error : fase === 'lista' ? vacio : cargando;
   return (
     <div className="vacio">
       <p role="status">{texto}</p>
@@ -405,6 +409,7 @@ function Inicio({ libros, fase, colecciones, oculto }) {
         <div>
           <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
           <p className="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
+          <a className="ver-aplicaciones" href={aplicacionesHref}>Aplicaciones móviles <span aria-hidden="true">→</span></a>
         </div>
         {cargando ? <div className="busqueda campo-carga" aria-hidden="true" /> :
           Boolean(libros.length) && <Busqueda texto={filtros.texto} buscar={buscar}
@@ -439,6 +444,49 @@ function DirectorioColecciones({ colecciones, fase }) {
       <EstadoCatalogo fase={fase} vacio={colecciones.length ? '' : 'Todavía no hay colecciones publicadas.'} />
       {fase === 'cargando' ? <ColeccionesEnCarga /> :
         colecciones.length > 0 && <TarjetasColeccion colecciones={colecciones} />}
+    </section>
+  );
+}
+
+function IconoAplicacion({ aplicacion }) {
+  const { clavePublica, icono, titulo } = aplicacion;
+  const { marco, src } = usePortada(album, clavePublica, (signal) => leerCubierta(aplicacion, signal));
+  const imagen = src || iconosAplicaciones[`../biblioteca/public/iconos/${icono}.png`];
+  return (
+    <span ref={marco} className="icono-aplicacion" aria-hidden="true">
+      {imagen ? <img src={imagen} alt="" decoding="async" draggable={false} /> :
+        Array.from(titulo.trim())[0]?.toLocaleUpperCase('es')}
+    </span>
+  );
+}
+
+function PaginaAplicaciones({ aplicaciones, fase }) {
+  return (
+    <section className="pagina-aplicaciones" aria-labelledby="titulo-aplicaciones">
+      <a className="volver" href="#catalogo"><span aria-hidden="true">←</span>Volver al catálogo</a>
+      <h1 id="titulo-aplicaciones" tabIndex={-1}>Aplicaciones móviles</h1>
+      <EstadoCatalogo fase={fase} vacio={aplicaciones.length ? '' : 'Todavía no hay aplicaciones publicadas.'}
+        cargando="Cargando las aplicaciones…" error="Ahora mismo no podemos mostrar las aplicaciones." />
+      {aplicaciones.length > 0 && (
+        <ul className="aplicaciones-rejilla" role="list">
+          {aplicaciones.map((aplicacion) => (
+            <li key={aplicacion.id}>
+              <a className="aplicacion-enlace" href={aplicacion.enlace} draggable={false}
+                aria-labelledby={'app-' + aplicacion.id}
+                aria-describedby={aplicacion.descripcion ? 'detalle-app-' + aplicacion.id : undefined}>
+                <IconoAplicacion aplicacion={aplicacion} />
+                <div>
+                  <h2 id={'app-' + aplicacion.id}>{aplicacion.titulo}</h2>
+                  {aplicacion.descripcion && <p id={'detalle-app-' + aplicacion.id}>{aplicacion.descripcion}</p>}
+                </div>
+                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+                  <path d="m6 3.5 4.5 4.5L6 12.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -642,7 +690,7 @@ function Apoyo({ numero }) {
 }
 
 function WebBiblioteca() {
-  const { libros, origen, fase, comprobado, sesion, entrando, aviso, bizum: numero } =
+  const { libros, aplicaciones, origen, fase, comprobado, sesion, entrando, aviso, bizum: numero } =
     useSyncExternalStore(suscribir, estadoBiblioteca);
   const [hash, navegar] = useState(() => location.hash);
   const [tema, cambiar] = useState(temaInicial);
@@ -651,6 +699,7 @@ function WebBiblioteca() {
   const rutaLibro = hash.startsWith('#libro=');
   const rutaColeccion = hash.startsWith('#coleccion=');
   const directorio = hash === '#colecciones';
+  const enAplicaciones = hash === aplicacionesHref;
   const idLibro = rutaLibro ? argumentos.get('libro') : '';
   const claveColeccion = normalizar(argumentos.get('coleccion') ?? '');
   const libro = rutaLibro ? libros.find((obra) => obra.id === idLibro) : undefined;
@@ -682,9 +731,10 @@ function WebBiblioteca() {
   }, []);
 
   useEffect(() => {
-    const titulo = libro?.titulo || (rutaColeccion && coleccion?.nombre) || (directorio ? 'Colecciones' : '');
+    const titulo = libro?.titulo || (rutaColeccion && coleccion?.nombre) ||
+      (directorio && 'Colecciones') || (enAplicaciones && 'Aplicaciones móviles');
     document.title = titulo ? titulo + ' · Biblioteca Godworker' : 'Biblioteca · Godworker';
-  }, [libro, rutaColeccion, coleccion, directorio]);
+  }, [libro, rutaColeccion, coleccion, directorio, enAplicaciones]);
 
   useLayoutEffect(() => {
     const previo = hashAnterior.current;
@@ -698,28 +748,30 @@ function WebBiblioteca() {
       window.scrollTo(0, entrada.posicion);
       return;
     }
-    if (rutaColeccion || directorio) {
-      const pagina = directorio ? 'colecciones' : 'coleccion';
+    if (rutaColeccion || directorio || enAplicaciones) {
+      const titulo = enAplicaciones ? 'titulo-aplicaciones' : directorio ? 'titulo-colecciones' : 'titulo-coleccion';
       window.scrollTo(0, 0);
-      document.getElementById('titulo-' + pagina)?.focus({ preventScroll: true });
+      document.getElementById(titulo)?.focus({ preventScroll: true });
     } else if (hash === '#catalogo' || hash === '#apoyar') {
       document.getElementById(hash.slice(1))?.scrollIntoView();
       if (hash === '#catalogo') document.getElementById('titulo-catalogo')?.focus({ preventScroll: true });
     } else if (!hash && previo) {
       window.scrollTo(0, 0);
     }
-  }, [hash, rutaColeccion, directorio]);
+  }, [hash, rutaColeccion, directorio, enAplicaciones]);
 
   useEffect(() => seguirSistema(cambiar), []);
 
-  // El esqueleto se retira cuando están los libros y se sabe si hay sesión: así el menú no cambia después.
+  // El apartado de aplicaciones usa el mismo catálogo público que los libros.
   useEffect(() => {
+    const avisarLista = () => {
+      window.dispatchEvent(new Event('biblioteca-preparada'));
+    };
     if (fase === 'cargando') return;
-    const avisarLista = () => window.dispatchEvent(new Event('biblioteca-preparada'));
-    if (comprobado) return avisarLista();
+    if (enAplicaciones || comprobado) return avisarLista();
     const plazo = window.setTimeout(avisarLista, 900);
     return () => window.clearTimeout(plazo);
-  }, [fase, comprobado]);
+  }, [fase, comprobado, enAplicaciones]);
 
   function navegarPorEnlace(evento) {
     if (evento.defaultPrevented || evento.button !== 0 ||
@@ -728,7 +780,7 @@ function WebBiblioteca() {
     if (!enlace) return;
     const destino = enlace.hash;
     const volver = enlace.classList.contains('volver');
-    if (!volver && destino !== '#colecciones' &&
+    if (!volver && destino !== '#colecciones' && destino !== aplicacionesHref &&
       !destino.startsWith('#coleccion=') && !destino.startsWith('#libro=')) return;
     evento.preventDefault();
     if (regresando.current || destino === location.hash) return;
@@ -773,13 +825,18 @@ function WebBiblioteca() {
 
   return (
     <>
-      <a className="saltar" href="#contenido">Ir al contenido</a>
-      <Cabecera sesion={sesion} entrando={entrando} salir={salir} noche={noche} cambiarTema={cambiarTema} />
-      <main id="contenido" className="ancho" onClick={navegarPorEnlace}>
+      <a className="saltar" href="#contenido" onClick={(evento) => {
+        evento.preventDefault();
+        document.getElementById('contenido')?.focus();
+      }}>Ir al contenido</a>
+      <Cabecera sesion={sesion} entrando={entrando} salir={salir} noche={noche} cambiarTema={cambiarTema}
+        enAplicaciones={enAplicaciones} />
+      <main id="contenido" className="ancho" tabIndex={-1} onClick={navegarPorEnlace}>
         {mensaje && <p className="aviso" role="status">{mensaje}</p>}
         <Inicio libros={libros} fase={fase} colecciones={colecciones}
-          oculto={Boolean(libro || rutaColeccion || directorio)} />
+          oculto={Boolean(libro || rutaColeccion || directorio || enAplicaciones)} />
         {directorio && <DirectorioColecciones colecciones={colecciones} fase={fase} />}
+        {enAplicaciones && <PaginaAplicaciones aplicaciones={aplicaciones} fase={origen === 'familias' ? 'error' : fase} />}
         {(rutaColeccion || coleccionDeFicha) && <PaginaColeccion key={claveColeccion}
           coleccion={coleccion} fase={fase} oculta={!rutaColeccion} />}
         {libro && <Ficha key={libro.id} libro={libro} coleccion={coleccionDeFicha} sesion={sesion} entrando={entrando}

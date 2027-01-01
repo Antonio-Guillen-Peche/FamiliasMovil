@@ -4,7 +4,7 @@ import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, createUserWithEmailAndPassword, signOut, deleteUser } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, writeBatch, runTransaction, Bytes } from 'firebase/firestore/lite';
 import { db as dbFamilias, cuentaActual, configuracion } from '../app/nube.js';
-import { conciliarBiblioteca, proyectarBiblioteca } from '../libros/proyeccion.js';
+import { conciliarBiblioteca, enlaceDeAplicacion, proyectarBiblioteca } from '../libros/proyeccion.js';
 import { leerObrasPublicas } from './catalogo-publico.js';
 
 export { catalogoPublico } from './catalogo-publico.js';
@@ -64,7 +64,7 @@ export async function leerFondo(db) {
 }
 export const paraFamilias = (c) => ({
   obras: c.obras.filter((o) => o.visible).map((obra) => {
-    const { archivo, imagen, visible, ediciones, ...o } = obra;
+    const { archivo, imagen, visible, publica, ediciones, ...o } = obra;
     const archivos = edicionesDe(obra);
     return { ...o, portada: Boolean(imagen), revision: obra.revision ?? 0,
       formatos: formatos.flatMap((formato) => (archivos[formato] ? [{ formato, bytes: archivos[formato].bytes }] : [])) };
@@ -225,10 +225,9 @@ export async function editarFondo(db, form) {
     const campos = ['libro', 'pdf', 'epub'].filter((k) => form.has(k));
     const foto = form.get('imagen');
     if (o.tipo === 'app') {
-      let url = null;
-      try { url = new URL(o.enlace); } catch { /* no válida */ }
-      if (!url || url.protocol !== 'https:' || url.username || url.password || campos.length)
+      if (!enlaceDeAplicacion(o.enlace) || campos.length)
         throw problema(400, 'Introduce la dirección HTTPS de la aplicación.');
+      o.publica = o.visible && f.publica === true;
     } else {
       o.enlace = '';
       const ediciones = edicionesDe(o), recibidos = new Set();

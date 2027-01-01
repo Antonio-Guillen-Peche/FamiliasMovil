@@ -213,6 +213,7 @@ p { text-wrap: pretty; }
   font-weight: 760;
 }
 .navegacion .boton { min-height: 2.75rem; white-space: nowrap; }
+.navegacion a[aria-current='page'] { background: var(--secundario); }
 .salir { color: var(--texto); }
 .tema-web, .menu-movil {
   display: grid;
@@ -251,14 +252,14 @@ p { text-wrap: pretty; }
 }
 .entrada .busqueda { width: min(100%, 20rem); flex: 0 1 20rem; }
 .rotulo { color: var(--rojo); font-size: .94rem; font-weight: 800; }
-.entrada h1, .titulo-esqueleto, .pagina-colecciones h1, .pagina-coleccion h1 {
+.entrada h1, .titulo-esqueleto, :is(.pagina-colecciones, .pagina-coleccion, .pagina-aplicaciones) h1 {
   font-size: clamp(3.2rem, 6vw, 5.7rem);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -.068em;
 }
 .entrada :is(h1, .titulo-esqueleto) span { color: var(--oro); }
-#contenido :is(h1, h2, h3):not(#titulo)::after {
+#contenido :is(h1, h2, h3):not(#titulo, .aplicacion-enlace h2)::after {
   content: ".";
   content: "." / "";
   color: var(--oro);
@@ -270,6 +271,16 @@ p { text-wrap: pretty; }
   font-size: clamp(1rem, 1.55vw, 1.35rem);
   letter-spacing: -.023em;
 }
+.ver-aplicaciones {
+  display: none;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  color: var(--rojo);
+  font-size: .9rem;
+  font-weight: 750;
+}
+.ver-aplicaciones .barra-carga { width: 9.25rem; height: .85rem; }
 .boton {
   display: inline-flex;
   justify-content: center;
@@ -340,9 +351,51 @@ p { text-wrap: pretty; }
 .tarjeta-coleccion h3 { font-size: clamp(.88rem, 1.3vw, 1.06rem); line-height: 1.22; letter-spacing: -.026em; }
 .tarjeta-coleccion p { color: var(--texto); font-size: .76rem; margin-top: .18rem; }
 .tarjeta-coleccion-texto > span { flex: none; color: var(--texto); }
-.pagina-colecciones, .pagina-coleccion { margin-block: clamp(1rem, 2.5vw, 2rem) clamp(2.4rem, 5.5vw, 4.7rem); }
-.pagina-colecciones h1, .pagina-coleccion h1 { font-size: clamp(2.45rem, 5.35vw, 4.55rem); margin-block: .45rem .8rem; }
+.pagina-colecciones, .pagina-coleccion, .pagina-aplicaciones { margin-block: clamp(1rem, 2.5vw, 2rem) clamp(2.4rem, 5.5vw, 4.7rem); }
+:is(.pagina-colecciones, .pagina-coleccion, .pagina-aplicaciones) h1 { font-size: clamp(2.45rem, 5.35vw, 4.55rem); margin-block: .45rem .8rem; }
 .pagina-colecciones .colecciones-rejilla { margin-top: 1.45rem; }
+.aplicaciones-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: clamp(.65rem, 1.2vw, 1rem);
+  margin: 1.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.aplicacion-enlace {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.65rem, 1.35vw, 1rem);
+  min-height: 6.25rem;
+  height: 100%;
+  padding: clamp(.8rem, 1.4vw, 1.15rem);
+  border: 1px solid var(--secundario-linea);
+  border-radius: 1rem;
+  background: var(--tarjeta-coleccion);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+a.aplicacion-enlace:active { background: var(--secundario); }
+.icono-aplicacion, .icono-app-carga {
+  width: clamp(2.9rem, 5.3vw, 3.75rem);
+  aspect-ratio: 1;
+  border-radius: 22%;
+}
+.icono-aplicacion {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--secundario);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.icono-aplicacion > img { width: 100%; height: 100%; object-fit: cover; }
+.icono-app-carga { background: var(--carga-bloque); }
+.aplicacion-enlace h2 { font-size: clamp(1rem, 1.45vw, 1.2rem); line-height: 1.24; letter-spacing: -.026em; }
+.aplicacion-enlace p { margin-top: .24rem; color: var(--texto); font-size: .87rem; line-height: 1.45; }
+.aplicacion-enlace svg { color: var(--texto); }
 .pagina-coleccion > .coleccion-ilustracion { height: clamp(9rem, 22vw, 16rem); aspect-ratio: auto; border-radius: 1rem; margin-block: .45rem 1rem; }
 .pagina-coleccion > .coleccion-ilustracion > img { object-fit: contain; object-position: center; }
 .pagina-coleccion > .coleccion-ilustracion .cubierta { height: 78%; }
@@ -355,7 +408,7 @@ p { text-wrap: pretty; }
 }
 .filtros-coleccion { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: 1.15rem; }
 .filtros-coleccion .busqueda { flex-basis: 11rem; max-width: 27rem; }
-.pagina-colecciones h1:focus-visible, .pagina-coleccion h1:focus-visible, #titulo-catalogo:focus-visible { outline: none; }
+:is(.pagina-colecciones, .pagina-coleccion, .pagina-aplicaciones) h1:focus-visible, #titulo-catalogo:focus-visible { outline: none; }
 
 .cabecera-catalogo {
   display: flex;
@@ -494,7 +547,8 @@ body { position: relative; }
 [class^="esqueleto-"] { display: none; }
 :root[data-ruta-biblioteca="portada"] .esqueleto-portada,
 :root[data-ruta-biblioteca="coleccion"] .esqueleto-coleccion,
-:root[data-ruta-biblioteca="ficha"] .esqueleto-ficha { display: block; }
+:root[data-ruta-biblioteca="ficha"] .esqueleto-ficha,
+:root[data-ruta-biblioteca="aplicaciones"] .esqueleto-aplicaciones { display: block; }
 .barra-carga { display: block; width: min(60%, 12rem); height: 1.6rem; border-radius: .45rem; background: var(--carga-bloque); }
 .cabecera-colecciones > .barra-carga { margin-block: .58rem; }
 .volver-carga { width: 8.5rem; height: 1rem; margin-block: .9rem 1.35rem; }
@@ -645,14 +699,14 @@ body { position: relative; }
 :root[data-tema-biblioteca="noche"] .aviso-bizum:not(:empty) { outline: 1px solid var(--secundario-linea); }
 
 @media (hover: hover) {
-  .pie a:hover, .volver:hover, .ver-colecciones:hover, a.rotulo:hover {
+  .pie a:hover, .volver:hover, .ver-colecciones:hover, a.ver-aplicaciones:hover, a.rotulo:hover {
     text-decoration: underline;
     text-underline-offset: .18em;
   }
   .boton:hover { color: var(--accion-tinta); background: var(--accion-activa); border-color: var(--accion-activa); }
   .boton.secundario:hover, .tema-web:hover, .menu-movil:hover { background: var(--secundario); color: var(--tinta); border-color: var(--secundario-linea); }
   .navegacion a:not(.boton):hover, .salir:hover { background: var(--secundario); }
-  .tarjeta-coleccion a:hover { border-color: var(--foco-campo); }
+  .tarjeta-coleccion a:hover, a.aplicacion-enlace:hover { border-color: var(--foco-campo); }
   .destacado-texto .boton:hover { color: #171a29; background: #dbe3fa; border-color: #dbe3fa; }
   .libro-enlace:hover h3 { color: var(--rojo); }
   .libro-enlace:hover .cubierta { transform: translateY(-.18rem); }
@@ -693,7 +747,8 @@ body { position: relative; }
 @media (max-width: 43.99rem) {
   .cabecera-interior { min-height: 4.4rem; }
 }
-@media (max-width: 47rem) {
+@media (max-width: 56rem) {
+  .ver-aplicaciones { display: inline-flex; }
   .cabecera-controles { gap: .42rem; }
   .menu-movil { display: inline-flex; align-items: center; justify-content: center; }
   .menu-movil[aria-expanded="true"] { background: var(--secundario); }
