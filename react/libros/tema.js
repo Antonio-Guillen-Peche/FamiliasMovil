@@ -21,4 +21,10 @@ export function guardarTema(tema) {
 }
 
 export const temaInicial = leerTema();
-aplicarTema(temaInicial);
+if (document.documentElement.dataset.temaBiblioteca !== temaInicial) aplicarTema(temaInicial);
+
+const esIPad = navigator.userAgent.includes('iPad') ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (esIPad && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
+  document.documentElement.toggleAttribute('data-ipad-biblioteca', true);
+}

@@ -1,11 +1,38 @@
+import { createHash } from 'node:crypto';
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
+import { build, transformWithEsbuild } from 'vite';
+
+const archivoTema = new URL('./tema.js', import.meta.url);
+const tema = await readFile(archivoTema, 'utf8');
+const { code } = await transformWithEsbuild(tema, fileURLToPath(archivoTema), {
+  format: 'iife',
+  minify: true,
+  target: 'safari16',
+});
+const temaInicial = code.trim();
+const permisoTema = createHash('sha256').update(temaInicial).digest('base64');
+const marcaTema = '<!-- tema inicial -->';
+const politica = "default-src 'self';";
 
 await build({
   configFile: false,
   root: fileURLToPath(new URL('./', import.meta.url)),
   base: './',
+  plugins: [{
+    name: 'tema-biblioteca-en-el-arranque',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (!html.includes(marcaTema) || !html.includes(politica)) {
+          throw new Error('Falta el punto de entrada del tema de Biblioteca.');
+        }
+        return html
+          .replace(politica, politica + " script-src 'self' 'sha256-" + permisoTema + "';")
+          .replace(marcaTema, () => '<script>' + temaInicial + '</script>');
+      },
+    },
+  }],
   build: {
     outDir: fileURLToPath(new URL('../../libros/', import.meta.url)),
     emptyOutDir: true,
@@ -49,7 +76,7 @@ if (!entradaWeb.includes('src="../react/assets/main-') || entradaWeb.includes('r
 }
 await Promise.all([
   writeFile(new URL('../../libros/biblioteca.html', import.meta.url), entradaWeb, 'utf8'),
-  copyFile(new URL('./tema.js', import.meta.url), new URL('../../libros/tema.js', import.meta.url)),
+  copyFile(archivoTema, new URL('../../libros/tema.js', import.meta.url)),
 ]);
 
 // Las versiones antiguas del panel necesitan la proyección en su transacción.

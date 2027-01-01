@@ -184,7 +184,22 @@ p { text-wrap: pretty; }
   white-space: nowrap;
 }
 .marca img { width: 2.5rem; height: auto; }
+.marca-inicial {
+  width: 2.5rem;
+  aspect-ratio: 100 / 125;
+  background: url('./berrueco-noche.svg') center / contain no-repeat;
+}
+:root[data-tema-biblioteca="normal"] .marca-inicial {
+  background-image: url('../biblioteca/public/marca.svg');
+}
 .cabecera-controles { position: relative; display: flex; align-items: center; gap: clamp(.55rem, 1.25vw, 1.1rem); }
+.control-inicial {
+  width: 5rem;
+  height: 2.75rem;
+  border-radius: 2rem;
+  background: var(--carga-fondo);
+}
+.control-inicial + .control-inicial { width: 2.75rem; }
 .navegacion { display: flex; align-items: center; gap: .45rem; }
 .navegacion a:not(.boton), .salir {
   display: inline-flex;
@@ -460,6 +475,17 @@ p { text-wrap: pretty; }
 .lineas-carga::before { width: 82%; height: .85rem; }
 .lineas-carga::after { width: 48%; height: .62rem; }
 .destacado-titulo-carga { grid-area: titulo; width: min(70%, 9rem); height: 1.05rem; }
+.carga-inicial-biblioteca :has(> noscript > p) :is(.campo-carga, .escaparate) { display: none; }
+.reintentar-inicio {
+  display: inline-flex;
+  align-items: center;
+  margin-top: .75rem;
+  animation: mostrar-reintento-inicio 0s 8s both;
+}
+@keyframes mostrar-reintento-inicio {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
 .libro-datos { padding-top: .72rem; }
 .libro h3 { font-size: clamp(1rem, 1.8vw, 1.25rem); letter-spacing: -.034em; line-height: 1.28; }
 .libro-metadatos {
@@ -486,7 +512,7 @@ p { text-wrap: pretty; }
 }
 
 .ficha { max-width: 72rem; margin: clamp(1.1rem, 3.5vw, 3rem) auto clamp(2rem, 5vw, 4rem); }
-.volver { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; color: var(--rojo); font-weight: 750; }
+.volver { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; margin-inline-start: -.45rem; padding-inline: .45rem; color: var(--rojo); font-weight: 750; }
 .ficha-interior { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(1.3rem, 5vw, 5rem); margin-block: .6rem 2rem; align-items: center; }
 .ficha .espacio-cubierta { aspect-ratio: 5 / 4.75; }
 .ficha .cubierta { width: min(58%, 19rem); }

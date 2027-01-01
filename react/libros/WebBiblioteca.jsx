@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { normalizar, porTemas } from '../biblioteca/Orden';
 import { IconoTema, Visor } from '../biblioteca/Visor';
@@ -68,11 +68,13 @@ function Cabecera({ sesion, entrando, salir, noche, cambiarTema }) {
 
     const cerrarAlNavegar = () => abrirMenu(false);
     document.addEventListener('pointerdown', cerrarFuera);
+    document.addEventListener('focusin', cerrarFuera);
     document.addEventListener('keydown', cerrarConEscape);
     window.addEventListener('resize', cerrarEnEscritorio);
     window.addEventListener('hashchange', cerrarAlNavegar);
     return () => {
       document.removeEventListener('pointerdown', cerrarFuera);
+      document.removeEventListener('focusin', cerrarFuera);
       document.removeEventListener('keydown', cerrarConEscape);
       window.removeEventListener('resize', cerrarEnEscritorio);
       window.removeEventListener('hashchange', cerrarAlNavegar);
@@ -86,9 +88,7 @@ function Cabecera({ sesion, entrando, salir, noche, cambiarTema }) {
           <img src={noche ? marcaBerruecoNoche : marcaBerrueco} width="100" height="125" alt="" />
           <span lang="en">by Godworker</span>
         </a>
-        <div className="cabecera-controles" ref={controles} onBlur={(evento) => {
-          if (!evento.currentTarget.contains(evento.relatedTarget)) abrirMenu(false);
-        }}>
+        <div className="cabecera-controles" ref={controles}>
           <button id="abrir-menu-biblioteca" type="button" ref={menu} className="menu-movil" aria-expanded={menuAbierto}
             aria-controls="navegacion-principal" onClick={() => abrirMenu((abierto) => !abierto)}>
             <span className="menu-icono" aria-hidden="true" />
@@ -381,7 +381,7 @@ function Destacado({ libro }) {
   );
 }
 
-function Inicio({ libros, fase, colecciones, oculto, recordarFicha }) {
+function Inicio({ libros, fase, colecciones, oculto }) {
   const [filtros, cambiar] = useState({ ...filtrosIniciales, pagina: 1 });
   const [azar] = useState(Math.random);
   const buscar = useRef(null);
@@ -400,7 +400,7 @@ function Inicio({ libros, fase, colecciones, oculto, recordarFicha }) {
   }).slice(0, 3);
 
   return (
-    <div hidden={oculto} onClick={recordarFicha}>
+    <div hidden={oculto}>
       <section className="entrada" id="portada" aria-labelledby="titulo">
         <div>
           <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
@@ -661,14 +661,22 @@ function WebBiblioteca() {
   const coleccion = colecciones.find((grupo) => grupo.clave === claveColeccion);
   const coleccionDeFicha = libro && coleccion?.obras.includes(libro) ? coleccion : undefined;
   const hashAnterior = useRef('');
-  const posicionCatalogo = useRef(null);
+  const regresando = useRef(false);
 
   useEffect(() => {
-    const cambiarRuta = () => navegar(location.hash);
+    const cambiarRuta = () => {
+      regresando.current = false;
+      navegar(location.hash);
+    };
+    const restauracion = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
     window.addEventListener('hashchange', cambiarRuta);
+    window.addEventListener('popstate', cambiarRuta);
     const terminar = iniciarBiblioteca();
     return () => {
       window.removeEventListener('hashchange', cambiarRuta);
+      window.removeEventListener('popstate', cambiarRuta);
+      history.scrollRestoration = restauracion;
       terminar();
     };
   }, []);
@@ -678,17 +686,17 @@ function WebBiblioteca() {
     document.title = titulo ? titulo + ' · Biblioteca Godworker' : 'Biblioteca · Godworker';
   }, [libro, rutaColeccion, coleccion, directorio]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previo = hashAnterior.current;
     hashAnterior.current = hash;
-    const regreso = posicionCatalogo.current;
-    if (regreso && regreso.ficha === previo && (!hash || hash === '#catalogo')) {
-      const cuadro = requestAnimationFrame(() => {
-        const enlace = regreso.enlace.isConnected ? regreso.enlace : document.getElementById('titulo-catalogo');
-        enlace?.focus({ preventScroll: true });
-        window.scrollTo(0, regreso.posicion);
-      });
-      return () => cancelAnimationFrame(cuadro);
+    const entrada = history.state?.biblioteca;
+    if (Number.isFinite(entrada?.posicion)) {
+      const enlace = Array.from(document.querySelectorAll('main a[href^="#"]')).find(
+        (a) => a.hash === entrada.enlace && a.getClientRects().length,
+      );
+      enlace?.focus({ preventScroll: true });
+      window.scrollTo(0, entrada.posicion);
+      return;
     }
     if (rutaColeccion || directorio) {
       const pagina = directorio ? 'colecciones' : 'coleccion';
@@ -702,11 +710,38 @@ function WebBiblioteca() {
     }
   }, [hash, rutaColeccion, directorio]);
 
-  function recordarFicha(evento) {
+  function navegarPorEnlace(evento) {
     if (evento.defaultPrevented || evento.button !== 0 ||
       evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
-    const enlace = evento.target.closest?.('a[href^="#libro="]');
-    if (enlace) posicionCatalogo.current = { enlace, ficha: enlace.hash, posicion: window.scrollY };
+    const enlace = evento.target.closest?.('a[href^="#"]');
+    if (!enlace) return;
+    const destino = enlace.hash;
+    const volver = enlace.classList.contains('volver');
+    if (!volver && destino !== '#colecciones' &&
+      !destino.startsWith('#coleccion=') && !destino.startsWith('#libro=')) return;
+    evento.preventDefault();
+    if (regresando.current || destino === location.hash) return;
+
+    const estado = history.state;
+    const entrada = estado?.biblioteca;
+    if (volver) {
+      const anterior = entrada?.anterior;
+      if (history.length > 1 && (anterior === destino || (anterior === '' && destino === '#catalogo'))) {
+        regresando.current = true;
+        history.back();
+        return;
+      }
+      // Un enlace abierto directamente tiene destino de regreso pero no una visita anterior a la lista.
+      history.replaceState({ ...estado, biblioteca: null }, '', destino);
+    } else {
+      const anterior = location.hash;
+      history.replaceState({
+        ...estado,
+        biblioteca: { ...entrada, posicion: window.scrollY, enlace: destino },
+      }, '');
+      history.pushState({ biblioteca: { anterior } }, '', destino);
+    }
+    navegar(destino);
   }
 
   function salir() {
@@ -729,10 +764,10 @@ function WebBiblioteca() {
     <>
       <a className="saltar" href="#contenido">Ir al contenido</a>
       <Cabecera sesion={sesion} entrando={entrando} salir={salir} noche={noche} cambiarTema={cambiarTema} />
-      <main id="contenido" className="ancho">
+      <main id="contenido" className="ancho" onClick={navegarPorEnlace}>
         {mensaje && <p className="aviso" role="status">{mensaje}</p>}
         <Inicio libros={libros} fase={fase} colecciones={colecciones}
-          oculto={Boolean(libro || rutaColeccion || directorio)} recordarFicha={recordarFicha} />
+          oculto={Boolean(libro || rutaColeccion || directorio)} />
         {directorio && <DirectorioColecciones colecciones={colecciones} fase={fase} />}
         {(rutaColeccion || coleccionDeFicha) && <PaginaColeccion key={claveColeccion}
           coleccion={coleccion} fase={fase} oculta={!rutaColeccion} />}
@@ -748,12 +783,6 @@ function WebBiblioteca() {
       </footer>
     </>
   );
-}
-
-const esIPad = navigator.userAgent.includes('iPad') ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (esIPad && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
-  document.documentElement.dataset.ipadBiblioteca = '';
 }
 
 createRoot(document.getElementById('raiz')).render(<WebBiblioteca />);
