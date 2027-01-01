@@ -7,6 +7,7 @@
   const letras = ['Normal', 'Grande', 'Muy grande'];
   const colores = { Blanco: '#ffffff', Claro: '#faf6ef', Noche: '#0e151f' };
   const medio = window.matchMedia('(prefers-color-scheme: dark)');
+  let oscuro = medio.matches;
   function guardado(clave, opciones) {
     try {
       const eleccion = localStorage.getItem(base + clave);
@@ -35,7 +36,7 @@
     <p class="pista-aa">Auto sigue el modo claro u oscuro del dispositivo.</p>`;
   document.body.append(opciones);
   function aplicar() {
-    const fondo = tema === 'Auto' ? (medio.matches ? 'Noche' : 'Blanco') : tema;
+    const fondo = tema === 'Auto' ? (oscuro ? 'Noche' : 'Blanco') : tema;
     html.dataset.fondo = fondo.toLowerCase();
     html.dataset.tamano = String(letras.indexOf(letra));
     document.querySelector('meta[name=theme-color]').content = colores[fondo];
@@ -44,9 +45,26 @@
       b.setAttribute('aria-pressed', String(b.dataset.fondo === tema || b.dataset.letra === letra));
     }
   }
+  // Al salir, iOS fotografía la página en claro y en oscuro para el selector, y ese
+  // cambio puede llegar al volver. Solo cuenta el tema que queda fijo a la vista.
+  let espera = 0;
   function volver() {
+    clearTimeout(espera);
     if (document.hidden) return;
-    aplicar();
+    espera = setTimeout(() => {
+      if (document.hidden || medio.matches === oscuro) return;
+      oscuro = medio.matches;
+      if (tema === 'Auto') sinTransiciones(aplicar);
+    }, 120);
+  }
+  // El fondo cambia entero de una vez, sin que cada botón llegue por su cuenta.
+  function sinTransiciones(cambio) {
+    const estilo = document.createElement('style');
+    estilo.textContent = '*,*::before,*::after{transition:none!important}';
+    document.head.append(estilo);
+    cambio();
+    void html.offsetHeight;
+    requestAnimationFrame(() => requestAnimationFrame(() => estilo.remove()));
   }
   aplicar();
   medio.addEventListener('change', volver);
@@ -99,6 +117,7 @@ document.body.insertAdjacentHTML('afterbegin', `<div id="apertura" hidden role="
   const sistema = matchMedia('(prefers-color-scheme: dark)');
   const elegido = String(tema || 'auto').toLowerCase();
   function pintar() {
+    if (document.hidden && inicio.dataset.aspecto) return;
     const fondo = ['claro', 'blanco', 'noche'].includes(elegido)
       ? elegido : sistema.matches ? 'noche' : 'blanco';
     inicio.dataset.aspecto = fondo;
