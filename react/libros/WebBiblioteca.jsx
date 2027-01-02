@@ -21,6 +21,12 @@ const ilustraciones = import.meta.glob('./ilustraciones/*.webp', { eager: true, 
 const cabeceras = import.meta.glob('./cabeceras/*.webp', { eager: true, query: '?url', import: 'default' });
 const iconosAplicaciones = import.meta.glob('../biblioteca/public/iconos/*.png', { eager: true, query: '?url', import: 'default' });
 
+let solicitudInstalacion;
+window.addEventListener('beforeinstallprompt', (evento) => {
+  evento.preventDefault();
+  solicitudInstalacion = evento;
+});
+
 const coleccionHref = (clave) => '#coleccion=' + encodeURIComponent(clave);
 const aplicacionHref = (id) => '#aplicacion=' + encodeURIComponent(id);
 const libroHref = (id, coleccion) => '#libro=' + encodeURIComponent(id) +
@@ -50,8 +56,18 @@ function AccesoFamilias({ id, entrando, children, secundario }) {
 
 function Cabecera({ sesion, entrando, salir, noche, cambiarTema, enAplicaciones }) {
   const [menuAbierto, abrirMenu] = useState(false);
+  const [instalada, marcarInstalada] = useState(() =>
+    navigator.standalone || matchMedia('(display-mode: standalone)').matches);
   const controles = useRef(null);
   const menu = useRef(null);
+  const botonInstalar = useRef(null);
+  const ayudaInstalacion = useRef(null);
+
+  useEffect(() => {
+    const alInstalar = () => marcarInstalada(true);
+    window.addEventListener('appinstalled', alInstalar);
+    return () => window.removeEventListener('appinstalled', alInstalar);
+  }, []);
 
   useEffect(() => {
     if (!menuAbierto) return;
@@ -85,6 +101,22 @@ function Cabecera({ sesion, entrando, salir, noche, cambiarTema, enAplicaciones 
     };
   }, [menuAbierto]);
 
+  async function instalar() {
+    abrirMenu(false);
+    if (solicitudInstalacion) {
+      const solicitud = solicitudInstalacion;
+      solicitudInstalacion = undefined;
+      try {
+        await solicitud.prompt();
+        return;
+      } catch { /* La guía sigue disponible si el navegador retira el aviso. */ }
+    }
+    ayudaInstalacion.current.showModal();
+  }
+
+  const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
   return (
     <header className="cabecera">
       <div className="ancho cabecera-interior">
@@ -104,6 +136,8 @@ function Cabecera({ sesion, entrando, salir, noche, cambiarTema, enAplicaciones 
             <a href={aplicacionesHref} aria-current={enAplicaciones ? 'page' : undefined}
               onClick={() => abrirMenu(false)}>Aplicaciones móviles</a>
             <a href="#apoyar" onClick={() => abrirMenu(false)}>Apoyar</a>
+            {!instalada && <button className="instalar-biblioteca" type="button" ref={botonInstalar}
+              aria-label="Instalar Biblioteca" aria-haspopup="dialog" onClick={instalar}>Instalar</button>}
             {sesion ? <button className="salir" type="button" onClick={() => {
               abrirMenu(false);
               salir();
@@ -115,6 +149,18 @@ function Cabecera({ sesion, entrando, salir, noche, cambiarTema, enAplicaciones 
           </button>
         </div>
       </div>
+      <dialog className="guia-instalacion" ref={ayudaInstalacion} aria-labelledby="titulo-instalacion"
+        aria-describedby="pasos-instalacion" onClose={() => {
+          const volver = menu.current?.getClientRects().length ? menu.current : botonInstalar.current;
+          volver?.focus({ preventScroll: true });
+        }}>
+        <h2 id="titulo-instalacion">Instalar Biblioteca</h2>
+        <p id="pasos-instalacion">{esIOS
+          ? <>En Safari, toca <strong>Compartir</strong> y <strong>Añadir a pantalla de inicio</strong>. Activa <strong>Abrir como app web</strong> y toca <strong>Añadir</strong>.</>
+          : <>En el menú del navegador, elige <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.</>}
+        </p>
+        <button className="boton" type="button" onClick={() => ayudaInstalacion.current.close()}>Entendido</button>
+      </dialog>
     </header>
   );
 }
@@ -225,7 +271,7 @@ function EstadoCatalogo({ fase, vacio, cargando = 'Cargando los libros…', erro
   const texto = fase === 'error' ? error : fase === 'lista' ? vacio : cargando;
   return (
     <div className="vacio">
-      <p role="status">{texto}</p>
+      <p role="status">{fase === 'error' && !navigator.onLine ? 'Sin conexión. Conéctate para consultar la Biblioteca.' : texto}</p>
       {fase === 'error' && <button className="enlace" type="button" onClick={cargarBiblioteca}>Reintentar</button>}
     </div>
   );
@@ -970,3 +1016,9 @@ function WebBiblioteca() {
 }
 
 createRoot(document.getElementById('raiz')).render(<WebBiblioteca />);
+
+if ('serviceWorker' in navigator) {
+  const registrar = () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+  if (document.readyState === 'complete') registrar();
+  else window.addEventListener('load', registrar, { once: true });
+}

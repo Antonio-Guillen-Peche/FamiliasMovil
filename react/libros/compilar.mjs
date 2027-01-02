@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build, transformWithEsbuild } from 'vite';
 
@@ -24,13 +24,14 @@ const permiso = (contenido) => "'sha256-" + createHash('sha256').update(contenid
 const marcaInicio = '<!-- arranque de Biblioteca -->';
 const marcaEstilos = '<!-- estilos de Biblioteca -->';
 const politica = "default-src 'self';";
+const salida = new URL('../../libros/', import.meta.url);
 
 await build({
   configFile: false,
   root: fileURLToPath(new URL('./', import.meta.url)),
   base: './',
   build: {
-    outDir: fileURLToPath(new URL('../../libros/', import.meta.url)),
+    outDir: fileURLToPath(salida),
     emptyOutDir: true,
     assetsDir: '',
     assetsInlineLimit: 0,
@@ -39,7 +40,7 @@ await build({
 });
 
 // La fuente ya tiene su nombre definitivo cuando se firma el estilo inicial.
-const archivoPortada = new URL('../../libros/index.html', import.meta.url);
+const archivoPortada = new URL('index.html', salida);
 const portada = await readFile(archivoPortada, 'utf8');
 const fuente = portada.match(/<link rel="preload" href="([^"]+)" as="font"/)?.[1];
 const estilosWeb = portada.match(/<link rel="stylesheet"[^>]*>/g);
@@ -59,6 +60,19 @@ await writeFile(archivoPortada, portada
   .replace(/^[ \t]*<link rel="stylesheet"[^>]*>[ \t]*\r?\n/gm, '')
   .replace(marcaEstilos, () => '<template id="estilos-arranque">' + estilosDiferidos +
     '</template>\n<noscript>' + estilosWeb.join('\n') + '</noscript>'), 'utf8');
+
+// Vite acaba de generar la portada y sus recursos públicos. El acceso se añade después.
+const recursos = ['./', ...(await readdir(salida)).sort()
+  .filter((nombre) => /\.(?:css|js|png|svg|webmanifest|webp|woff2)$/.test(nombre))
+  .map((nombre) => './' + nombre)];
+const servicioPublico = await leer('../scripts/servicio-biblioteca.js');
+const version = createHash('sha256').update(servicioPublico);
+for (const recurso of recursos) {
+  version.update(recurso).update(await readFile(recurso === './' ? archivoPortada : new URL(recurso, salida)));
+}
+await writeFile(new URL('sw.js', salida), servicioPublico
+  .replace('__PUBLICOS__', JSON.stringify(recursos))
+  .replace('__VERSION__', version.digest('hex').slice(0, 16)));
 
 // Reutiliza el acceso que ya compila Familias en el mismo dominio.
 const acceso = await readFile(new URL('../biblioteca.html', import.meta.url), 'utf8');
@@ -95,8 +109,8 @@ if (!entradaWeb.includes('src="../react/assets/main-') || entradaWeb.includes('r
   throw new Error('Revisa la plantilla de acceso de Familias.');
 }
 await Promise.all([
-  writeFile(new URL('../../libros/biblioteca.html', import.meta.url), entradaWeb, 'utf8'),
-  copyFile(archivoTema, new URL('../../libros/tema.js', import.meta.url)),
+  writeFile(new URL('biblioteca.html', salida), entradaWeb, 'utf8'),
+  copyFile(archivoTema, new URL('tema.js', salida)),
 ]);
 
 // Las versiones antiguas del panel necesitan la proyección en su transacción.
