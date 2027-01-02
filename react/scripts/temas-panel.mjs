@@ -37,7 +37,9 @@ actualizado = reemplazarUnaVez(actualizado, 'visible:he.has("visible"),enlace:',
 actualizado = reemplazarUnaVez(actualizado, '};typeof s.tema==',
   '};if(l.tipo==="app")l.publica=l.visible&&s.publica===!0;typeof s.tema==');
 actualizado = reemplazarUnaVez(actualizado, 'children:G.visible?"Visible":"Oculto"',
-  'children:G.visible?(G.tipo==="app"&&G.publica===!0?"Familias y web":"Visible"):"Oculto"');
+  'children:G.visible?(G.tipo==="app"?(aplicacionPublicada(G)?"Familias y web":"Solo Familias"):"Visible"):"Oculto"');
+actualizado = reemplazarUnaVez(actualizado, String.raw`B.visible?"Publicaci\xF3n disponible para las familias.":"Ficha guardada y oculta."`,
+  String.raw`B.visible?(aplicacionPublicada(B)?"Aplicaci\xF3n publicada en la Biblioteca web y en Familias.":"Publicaci\xF3n disponible para las familias."):"Ficha guardada y oculta."`);
 actualizado = reemplazarUnaVez(actualizado, 'await CC(t,gt,Df)', 'await conciliarBiblioteca(t,gt,Df)');
 actualizado = reemplazarUnaVez(actualizado, 'qg(r,r.version+1)', 'proyectarBiblioteca(r,r.version+1)');
 
@@ -53,7 +55,7 @@ actualizado = reemplazarUnaVez(actualizado, montaje,
 actualizado = [
   'import { crearCampoTema, temasDelCatalogo } from "./campo-tema.js?v=' + version(componente) + '";',
   'import { crearCampoPublicacion } from "./campo-publicacion.js?v=' + version(publicacion) + '";',
-  'import { conciliarBiblioteca, proyectarBiblioteca } from "./' + moduloProyeccion + '";',
+  'import { aplicacionPublicada, conciliarBiblioteca, proyectarBiblioteca } from "./' + moduloProyeccion + '";',
   actualizado,
 ].join('\n');
 const entrada = 'panel-temas-' + version(actualizado) + '.js';

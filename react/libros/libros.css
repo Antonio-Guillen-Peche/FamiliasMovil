@@ -259,7 +259,7 @@ p { text-wrap: pretty; }
   letter-spacing: -.068em;
 }
 .entrada :is(h1, .titulo-esqueleto) span { color: var(--oro); }
-#contenido :is(h1, h2, h3):not(#titulo, .aplicacion-enlace h2)::after {
+#contenido :is(h1, h2, h3):not(#titulo, .aplicacion-enlace h2, .aplicaciones-portada h3, .aplicacion-destacada h3, .ficha-aplicacion h1)::after {
   content: ".";
   content: "." / "";
   color: var(--oro);
@@ -271,16 +271,6 @@ p { text-wrap: pretty; }
   font-size: clamp(1rem, 1.55vw, 1.35rem);
   letter-spacing: -.023em;
 }
-.ver-aplicaciones {
-  display: none;
-  align-items: center;
-  gap: .45rem;
-  min-height: 2.75rem;
-  color: var(--rojo);
-  font-size: .9rem;
-  font-weight: 750;
-}
-.ver-aplicaciones .barra-carga { width: 9.25rem; height: .85rem; }
 .boton {
   display: inline-flex;
   justify-content: center;
@@ -302,6 +292,7 @@ p { text-wrap: pretty; }
 
 .escaparate { display: grid; align-items: start; gap: clamp(1.35rem, 2vw, 2rem); margin-bottom: clamp(2.4rem, 5.5vw, 4.7rem); }
 .escaparate > * { min-width: 0; }
+.secciones-portada, .destacados-portada { display: grid; gap: inherit; }
 .destacado {
   display: grid;
   grid-template-areas: 'titulo titulo' 'cubierta texto';
@@ -324,6 +315,9 @@ p { text-wrap: pretty; }
 .destacado-texto h3 { margin: .26rem 0 .7rem; font-size: clamp(1.3rem, 2.2vw, 1.85rem); line-height: 1.1; letter-spacing: -.044em; }
 .destacado-texto .boton { background: #f2f5ff; border-color: #f2f5ff; color: #171a29; min-height: 2.75rem; }
 .destacado-texto .boton:focus-visible { outline-color: #cbd7ff; }
+.aplicacion-destacada { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.aplicacion-destacada .icono-aplicacion { grid-area: cubierta; width: clamp(3rem, 6vw, 4.25rem); }
+.aplicacion-destacada .boton { margin-top: .75rem; }
 
 .cabecera-colecciones { display: flex; justify-content: space-between; align-items: center; gap: .8rem; margin-bottom: .95rem; }
 .cabecera-colecciones h2, .cabecera-catalogo h2, .apoyo h2 {
@@ -340,6 +334,14 @@ p { text-wrap: pretty; }
 .coleccion-ilustracion > img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 34%; }
 .coleccion-ilustracion .espacio-cubierta { width: 100%; height: 100%; padding: .4rem; aspect-ratio: auto; background: transparent; }
 .coleccion-ilustracion .cubierta { height: 84%; width: auto; min-width: 1.65rem; max-width: 100%; }
+.aplicaciones-portada .coleccion-ilustracion, .ficha-icono-aplicacion {
+  background: radial-gradient(ellipse at 50% 0%, var(--secundario-linea), var(--tarjeta-ilustracion) 85%);
+}
+.aplicaciones-portada .coleccion-ilustracion { padding-block: .45rem; }
+.aplicaciones-portada .icono-aplicacion { width: clamp(2.75rem, 6vw, 4.1rem); }
+.aplicaciones-portada .icono-aplicacion, .ficha-icono-aplicacion .icono-aplicacion {
+  box-shadow: 0 .28rem .7rem #171a2926;
+}
 .tarjeta-coleccion-texto {
   display: flex;
   flex: 1;
@@ -350,6 +352,7 @@ p { text-wrap: pretty; }
 }
 .tarjeta-coleccion h3 { font-size: clamp(.88rem, 1.3vw, 1.06rem); line-height: 1.22; letter-spacing: -.026em; }
 .tarjeta-coleccion p { color: var(--texto); font-size: .76rem; margin-top: .18rem; }
+.aplicaciones-portada .tarjeta-coleccion p { color: var(--rojo); font-weight: 650; }
 .tarjeta-coleccion-texto > span { flex: none; color: var(--texto); }
 .pagina-colecciones, .pagina-coleccion, .pagina-aplicaciones { margin-block: clamp(1rem, 2.5vw, 2rem) clamp(2.4rem, 5.5vw, 4.7rem); }
 :is(.pagina-colecciones, .pagina-coleccion, .pagina-aplicaciones) h1 { font-size: clamp(2.45rem, 5.35vw, 4.55rem); margin-block: .45rem .8rem; }
@@ -373,11 +376,13 @@ p { text-wrap: pretty; }
   border: 1px solid var(--secundario-linea);
   border-radius: 1rem;
   background: var(--tarjeta-coleccion);
+}
+:is(.aplicacion-enlace, .acceso-aplicacion) {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
 }
-a.aplicacion-enlace:active { background: var(--secundario); }
+a.aplicacion-enlace:active, .tarjeta-coleccion a.acceso-aplicacion:active { background: var(--secundario); }
 .icono-aplicacion, .icono-app-carga {
   width: clamp(2.9rem, 5.3vw, 3.75rem);
   aspect-ratio: 1;
@@ -394,8 +399,17 @@ a.aplicacion-enlace:active { background: var(--secundario); }
 .icono-aplicacion > img { width: 100%; height: 100%; object-fit: cover; }
 .icono-app-carga { background: var(--carga-bloque); }
 .aplicacion-enlace h2 { font-size: clamp(1rem, 1.45vw, 1.2rem); line-height: 1.24; letter-spacing: -.026em; }
-.aplicacion-enlace p { margin-top: .24rem; color: var(--texto); font-size: .87rem; line-height: 1.45; }
+.aplicacion-enlace p { margin-top: .24rem; color: var(--rojo); font-size: .87rem; line-height: 1.45; }
 .aplicacion-enlace svg { color: var(--texto); }
+.ficha-icono-aplicacion {
+  display: grid;
+  place-items: center;
+  min-height: clamp(10rem, 21vw, 16rem);
+  border: 1px solid var(--secundario-linea);
+  border-radius: 1rem;
+}
+.ficha-icono-aplicacion .icono-aplicacion { width: clamp(5rem, 12vw, 8rem); font-size: 2.3rem; }
+.ficha-aplicacion .ficha-texto > .rotulo { margin-top: .45rem; }
 .pagina-coleccion > .coleccion-ilustracion { height: clamp(9rem, 22vw, 16rem); aspect-ratio: auto; border-radius: 1rem; margin-block: .45rem 1rem; }
 .pagina-coleccion > .coleccion-ilustracion > img { object-fit: contain; object-position: center; }
 .pagina-coleccion > .coleccion-ilustracion .cubierta { height: 78%; }
@@ -699,7 +713,7 @@ body { position: relative; }
 :root[data-tema-biblioteca="noche"] .aviso-bizum:not(:empty) { outline: 1px solid var(--secundario-linea); }
 
 @media (hover: hover) {
-  .pie a:hover, .volver:hover, .ver-colecciones:hover, a.ver-aplicaciones:hover, a.rotulo:hover {
+  .pie a:hover, .volver:hover, .ver-colecciones:hover, a.rotulo:hover {
     text-decoration: underline;
     text-underline-offset: .18em;
   }
@@ -715,20 +729,19 @@ body { position: relative; }
   .escaparate.con-destacado {
     grid-template-columns: minmax(13rem, .39fr) minmax(0, 1.11fr);
     grid-template-rows: auto 1fr;
-    grid-template-areas: 'destacado colecciones' 'destacado catalogo';
+    grid-template-areas: 'destacado secciones' 'destacado catalogo';
     align-items: stretch;
   }
-  .con-destacado .colecciones-portada { grid-area: colecciones; }
+  .con-destacado .secciones-portada { grid-area: secciones; }
   .con-destacado .catalogo { grid-area: catalogo; }
-  .con-destacado .destacado {
-    grid-area: destacado;
+  .con-destacado .destacados-portada { grid-area: destacado; align-self: start; }
+  .con-destacado .lectura-destacada {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(17rem, 1fr) auto;
     grid-template-areas: 'titulo' 'cubierta' 'texto';
-    align-self: start;
     min-height: clamp(31rem, 47vw, 42rem);
   }
-  .con-destacado .destacado .cubierta { width: min(72%, 12rem); }
+  .con-destacado .lectura-destacada .cubierta { width: min(72%, 12rem); }
   .con-destacado .estanteria { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 49rem) {
@@ -748,7 +761,6 @@ body { position: relative; }
   .cabecera-interior { min-height: 4.4rem; }
 }
 @media (max-width: 56rem) {
-  .ver-aplicaciones { display: inline-flex; }
   .cabecera-controles { gap: .42rem; }
   .menu-movil { display: inline-flex; align-items: center; justify-content: center; }
   .menu-movil[aria-expanded="true"] { background: var(--secundario); }
@@ -776,10 +788,10 @@ body { position: relative; }
   .estanteria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filtro-lista select { padding-inline: .62rem 1.6rem; }
   .filtro-lista::after { right: .68rem; }
-  .colecciones-portada .colecciones-rejilla { grid-template-columns: 1fr; }
-  .colecciones-portada .tarjeta-coleccion > :is(a, .coleccion-carga) { flex-direction: row; }
-  .colecciones-portada .coleccion-ilustracion { width: 38%; min-height: 4.85rem; aspect-ratio: auto; flex: none; }
-  .colecciones-portada .tarjeta-coleccion-texto { padding-inline: .75rem; }
+  .secciones-portada .colecciones-rejilla { grid-template-columns: 1fr; }
+  .secciones-portada .tarjeta-coleccion > :is(a, .coleccion-carga) { flex-direction: row; }
+  .secciones-portada .coleccion-ilustracion { width: 38%; min-height: 4.85rem; aspect-ratio: auto; flex: none; }
+  .secciones-portada .tarjeta-coleccion-texto { padding-inline: .75rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .boton { transition: background .16s ease, color .16s ease; }

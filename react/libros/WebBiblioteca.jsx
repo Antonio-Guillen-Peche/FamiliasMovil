@@ -22,6 +22,7 @@ const cabeceras = import.meta.glob('./cabeceras/*.webp', { eager: true, query: '
 const iconosAplicaciones = import.meta.glob('../biblioteca/public/iconos/*.png', { eager: true, query: '?url', import: 'default' });
 
 const coleccionHref = (clave) => '#coleccion=' + encodeURIComponent(clave);
+const aplicacionHref = (id) => '#aplicacion=' + encodeURIComponent(id);
 const libroHref = (id, coleccion) => '#libro=' + encodeURIComponent(id) +
   (coleccion ? '&coleccion=' + encodeURIComponent(coleccion) : '');
 const numeroDeLibros = (total) => total === 1 ? '1 libro' : total + ' libros';
@@ -335,22 +336,29 @@ function ArteColeccion({ coleccion, cabecera = false }) {
   );
 }
 
+function TarjetaPortada({ href, titulo, detalle, ilustracion, ...atributos }) {
+  return (
+    <article className="tarjeta-coleccion">
+      <a href={href} {...atributos}>
+        {ilustracion}
+        <div className="tarjeta-coleccion-texto">
+          <div>
+            <h3>{titulo}</h3>
+            {detalle && <p>{detalle}</p>}
+          </div>
+          <span aria-hidden="true">→</span>
+        </div>
+      </a>
+    </article>
+  );
+}
+
 function TarjetasColeccion({ colecciones }) {
   return (
     <div className="colecciones-rejilla">
       {colecciones.map((coleccion) => (
-        <article className="tarjeta-coleccion" key={coleccion.clave}>
-          <a href={coleccionHref(coleccion.clave)}>
-            <ArteColeccion coleccion={coleccion} />
-            <div className="tarjeta-coleccion-texto">
-              <div>
-                <h3>{coleccion.nombre}</h3>
-                <p>{numeroDeLibros(coleccion.obras.length)}</p>
-              </div>
-              <span aria-hidden="true">→</span>
-            </div>
-          </a>
-        </article>
+        <TarjetaPortada key={coleccion.clave} href={coleccionHref(coleccion.clave)} titulo={coleccion.nombre}
+          detalle={numeroDeLibros(coleccion.obras.length)} ilustracion={<ArteColeccion coleccion={coleccion} />} />
       ))}
     </div>
   );
@@ -371,7 +379,7 @@ function ColeccionesEnCarga() {
 
 function Destacado({ libro }) {
   return (
-    <aside className="destacado" aria-labelledby="titulo-destacado">
+    <aside className="destacado lectura-destacada" aria-labelledby="titulo-destacado">
       <h2 id="titulo-destacado">Lectura destacada</h2>
       <Cubierta libro={libro} inmediata />
       <div className="destacado-texto">
@@ -385,7 +393,54 @@ function Destacado({ libro }) {
   );
 }
 
-function Inicio({ libros, fase, colecciones, oculto }) {
+function AplicacionDestacada({ aplicacion }) {
+  return (
+    <aside className="destacado aplicacion-destacada" aria-labelledby="titulo-aplicacion-destacada">
+      <h2 id="titulo-aplicacion-destacada">Aplicación destacada</h2>
+      <IconoAplicacion aplicacion={aplicacion} />
+      <div className="destacado-texto">
+        <h3>{aplicacion.titulo}</h3>
+        <p>{aplicacion.tema}</p>
+        <Boton href={aplicacionHref(aplicacion.id)} className="acceso-aplicacion" draggable={false}
+          aria-label={'Ver ficha de ' + aplicacion.titulo}>
+          Ver ficha <span aria-hidden="true">→</span>
+        </Boton>
+      </div>
+    </aside>
+  );
+}
+
+function AplicacionesPortada({ aplicaciones, destacada, fase }) {
+  const total = aplicaciones.length;
+  const seleccion = total > 3 ? aplicaciones.filter(({ id }) => id !== destacada.id).slice(0, 3) : aplicaciones;
+
+  return (
+    <section className="aplicaciones-portada" aria-labelledby="titulo-aplicaciones-portada">
+      <div className="cabecera-colecciones">
+        <h2 id="titulo-aplicaciones-portada">Aplicaciones móviles</h2>
+        {total > 0 && <a className="ver-colecciones" href={aplicacionesHref}
+          aria-label={total === 1 ? 'Ver la aplicación publicada' : 'Ver las ' + total + ' aplicaciones'}>
+          {total === 1 ? 'Ver la aplicación' : 'Ver las ' + total} <span aria-hidden="true">→</span>
+        </a>}
+      </div>
+      {fase === 'cargando' ? <ColeccionesEnCarga /> : total > 0 ? (
+        <div className="colecciones-rejilla">
+          {seleccion.map((aplicacion) => (
+            <TarjetaPortada key={aplicacion.id} href={aplicacionHref(aplicacion.id)} titulo={aplicacion.titulo} detalle={aplicacion.tema}
+              className="acceso-aplicacion" draggable={false} ilustracion={
+                <div className="coleccion-ilustracion" aria-hidden="true">
+                  <IconoAplicacion aplicacion={aplicacion} />
+                </div>
+              } />
+          ))}
+        </div>
+      ) : <EstadoCatalogo fase={fase} vacio="Todavía no hay aplicaciones publicadas."
+        error="Ahora mismo no podemos mostrar las aplicaciones." />}
+    </section>
+  );
+}
+
+function Inicio({ libros, fase, colecciones, aplicaciones, faseAplicaciones, oculto }) {
   const [filtros, cambiar] = useState({ ...filtrosIniciales, pagina: 1 });
   const [azar] = useState(Math.random);
   const buscar = useRef(null);
@@ -397,6 +452,10 @@ function Inicio({ libros, fase, colecciones, oculto }) {
     return candidatos[Math.floor(azar * candidatos.length)];
   }, [libros, azar]);
   const destacado = !buscando && lecturaDestacada;
+  const direccionBiblioteca = new URL('./', location.href).href;
+  const aplicacionDestacada = !buscando &&
+    (aplicaciones.find(({ enlace }) => new URL('./', enlace).href !== direccionBiblioteca) ?? aplicaciones[0]);
+  const hayDestacados = cargando || destacado || aplicacionDestacada;
   const sugeridas = [...colecciones].sort((a, b) => {
     const primero = temasDePortada.indexOf(a.clave);
     const segundo = temasDePortada.indexOf(b.clave);
@@ -409,27 +468,32 @@ function Inicio({ libros, fase, colecciones, oculto }) {
         <div>
           <h1 id="titulo">Biblioteca<span aria-hidden="true">.</span></h1>
           <p className="entradilla">Libros de oración, formación cristiana y vida en familia.</p>
-          <a className="ver-aplicaciones" href={aplicacionesHref}>Aplicaciones móviles <span aria-hidden="true">→</span></a>
         </div>
         {cargando ? <div className="busqueda campo-carga" aria-hidden="true" /> :
           Boolean(libros.length) && <Busqueda texto={filtros.texto} buscar={buscar}
             cambiar={(texto) => cambiar({ ...filtros, texto, pagina: 1 })} />}
       </section>
-      <div className={cargando || destacado ? 'escaparate con-destacado' : 'escaparate'}>
-        {!buscando && (cargando || sugeridas.length > 0) && <section className="colecciones-portada" aria-labelledby="titulo-colecciones-portada">
-          <div className="cabecera-colecciones">
-            <h2 id="titulo-colecciones-portada">Colecciones</h2>
-            <a className="ver-colecciones" href="#colecciones" aria-label="Ver todas las colecciones">
-              {colecciones.length > 3 ? 'Ver las ' + colecciones.length : 'Ver todas'} <span aria-hidden="true">→</span>
-            </a>
-          </div>
-          {cargando ? <ColeccionesEnCarga /> : <TarjetasColeccion colecciones={sugeridas} />}
-        </section>}
-        {cargando ? <div className="destacado destacado-carga" aria-hidden="true">
-          <div className="destacado-titulo-carga" />
-          <div className="espacio-cubierta"><span className="cubierta cubierta-carga" /></div>
-          <div className="destacado-texto lineas-carga" />
-        </div> : destacado && <Destacado libro={destacado} />}
+      <div className={hayDestacados ? 'escaparate con-destacado' : 'escaparate'}>
+        {!buscando && <div className="secciones-portada">
+          {(cargando || sugeridas.length > 0) && <section className="colecciones-portada" aria-labelledby="titulo-colecciones-portada">
+            <div className="cabecera-colecciones">
+              <h2 id="titulo-colecciones-portada">Colecciones</h2>
+              <a className="ver-colecciones" href="#colecciones" aria-label="Ver todas las colecciones">
+                {colecciones.length > 3 ? 'Ver las ' + colecciones.length : 'Ver todas'} <span aria-hidden="true">→</span>
+              </a>
+            </div>
+            {cargando ? <ColeccionesEnCarga /> : <TarjetasColeccion colecciones={sugeridas} />}
+          </section>}
+          <AplicacionesPortada aplicaciones={aplicaciones} destacada={aplicacionDestacada} fase={faseAplicaciones} />
+        </div>}
+        {hayDestacados && <div className="destacados-portada">
+          {cargando ? <div className="destacado lectura-destacada destacado-carga" aria-hidden="true">
+            <div className="destacado-titulo-carga" />
+            <div className="espacio-cubierta"><span className="cubierta cubierta-carga" /></div>
+            <div className="destacado-texto lineas-carga" />
+          </div> : destacado && <Destacado libro={destacado} />}
+          {aplicacionDestacada && <AplicacionDestacada aplicacion={aplicacionDestacada} />}
+        </div>}
         <Catalogo libros={libros} fase={fase} colecciones={colecciones} filtros={filtros} cambiar={cambiar} buscar={buscar} />
       </div>
     </div>
@@ -471,13 +535,13 @@ function PaginaAplicaciones({ aplicaciones, fase }) {
         <ul className="aplicaciones-rejilla" role="list">
           {aplicaciones.map((aplicacion) => (
             <li key={aplicacion.id}>
-              <a className="aplicacion-enlace" href={aplicacion.enlace} draggable={false}
+              <a className="aplicacion-enlace" href={aplicacionHref(aplicacion.id)} draggable={false}
                 aria-labelledby={'app-' + aplicacion.id}
-                aria-describedby={aplicacion.descripcion ? 'detalle-app-' + aplicacion.id : undefined}>
+                aria-describedby={'tema-app-' + aplicacion.id}>
                 <IconoAplicacion aplicacion={aplicacion} />
                 <div>
                   <h2 id={'app-' + aplicacion.id}>{aplicacion.titulo}</h2>
-                  {aplicacion.descripcion && <p id={'detalle-app-' + aplicacion.id}>{aplicacion.descripcion}</p>}
+                  <p id={'tema-app-' + aplicacion.id}>{aplicacion.tema}</p>
                 </div>
                 <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
                   <path d="m6 3.5 4.5 4.5L6 12.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -487,6 +551,51 @@ function PaginaAplicaciones({ aplicaciones, fase }) {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function FichaAplicacion({ aplicacion, fase, desdePortada }) {
+  const titulo = useRef(null);
+  useEffect(() => {
+    if (fase === 'cargando') return;
+    const enfocar = () => {
+      if (document.activeElement === document.body) titulo.current?.focus({ preventScroll: true });
+    };
+    const html = document.documentElement;
+    if (!html.hasAttribute('data-apertura-biblioteca')) return enfocar();
+    const apertura = new MutationObserver(() => {
+      if (html.hasAttribute('data-apertura-biblioteca')) return;
+      apertura.disconnect();
+      enfocar();
+    });
+    apertura.observe(html, { attributeFilter: ['data-apertura-biblioteca'] });
+    return () => apertura.disconnect();
+  }, [fase]);
+
+  return (
+    <section className="ficha ficha-aplicacion" aria-labelledby="titulo-ficha-aplicacion">
+      <a className="volver" href={desdePortada ? '#catalogo' : aplicacionesHref}>
+        <span aria-hidden="true">←</span>{desdePortada ? 'Volver al catálogo' : 'Volver a las aplicaciones'}
+      </a>
+      <div className="ficha-interior">
+        {aplicacion && <div className="ficha-icono-aplicacion">
+          <IconoAplicacion aplicacion={aplicacion} />
+        </div>}
+        <div className="ficha-texto">
+          <h1 id="titulo-ficha-aplicacion" ref={titulo} tabIndex={-1}>{aplicacion?.titulo ?? 'Aplicación'}</h1>
+          {aplicacion ? <>
+            <p className="rotulo">{aplicacion.tema}</p>
+            {aplicacion.descripcion && <p id="ficha-descripcion">{aplicacion.descripcion}</p>}
+            <div className="ficha-acceso">
+              <Boton href={aplicacion.enlace} className="acceso-aplicacion" draggable={false}>
+                Abrir aplicación <span aria-hidden="true">→</span>
+              </Boton>
+            </div>
+          </> : <EstadoCatalogo fase={fase} vacio="Esta aplicación no está disponible."
+            cargando="Cargando la ficha…" error="Ahora mismo no podemos mostrar la aplicación." />}
+        </div>
+      </div>
     </section>
   );
 }
@@ -700,6 +809,11 @@ function WebBiblioteca() {
   const rutaColeccion = hash.startsWith('#coleccion=');
   const directorio = hash === '#colecciones';
   const enAplicaciones = hash === aplicacionesHref;
+  const rutaAplicacion = hash.startsWith('#aplicacion=');
+  const aplicacion = rutaAplicacion ? aplicaciones.find((ficha) => ficha.id === argumentos.get('aplicacion')) : undefined;
+  const anteriorAplicacion = rutaAplicacion ? history.state?.biblioteca?.anterior : undefined;
+  const aplicacionDesdePortada = anteriorAplicacion === '' || anteriorAplicacion === '#catalogo';
+  const faseAplicaciones = origen === 'familias' ? 'error' : fase;
   const idLibro = rutaLibro ? argumentos.get('libro') : '';
   const claveColeccion = normalizar(argumentos.get('coleccion') ?? '');
   const libro = rutaLibro ? libros.find((obra) => obra.id === idLibro) : undefined;
@@ -731,10 +845,10 @@ function WebBiblioteca() {
   }, []);
 
   useEffect(() => {
-    const titulo = libro?.titulo || (rutaColeccion && coleccion?.nombre) ||
-      (directorio && 'Colecciones') || (enAplicaciones && 'Aplicaciones móviles');
+    const titulo = libro?.titulo || (rutaColeccion && coleccion?.nombre) || aplicacion?.titulo ||
+      (directorio && 'Colecciones') || ((enAplicaciones || rutaAplicacion) && 'Aplicaciones móviles');
     document.title = titulo ? titulo + ' · Biblioteca Godworker' : 'Biblioteca · Godworker';
-  }, [libro, rutaColeccion, coleccion, directorio, enAplicaciones]);
+  }, [libro, rutaColeccion, coleccion, directorio, enAplicaciones, rutaAplicacion, aplicacion]);
 
   useLayoutEffect(() => {
     const previo = hashAnterior.current;
@@ -748,8 +862,9 @@ function WebBiblioteca() {
       window.scrollTo(0, entrada.posicion);
       return;
     }
-    if (rutaColeccion || directorio || enAplicaciones) {
-      const titulo = enAplicaciones ? 'titulo-aplicaciones' : directorio ? 'titulo-colecciones' : 'titulo-coleccion';
+    if (rutaColeccion || directorio || enAplicaciones || rutaAplicacion) {
+      const titulo = rutaAplicacion ? 'titulo-ficha-aplicacion' : enAplicaciones ? 'titulo-aplicaciones' :
+        directorio ? 'titulo-colecciones' : 'titulo-coleccion';
       window.scrollTo(0, 0);
       document.getElementById(titulo)?.focus({ preventScroll: true });
     } else if (hash === '#catalogo' || hash === '#apoyar') {
@@ -758,7 +873,7 @@ function WebBiblioteca() {
     } else if (!hash && previo) {
       window.scrollTo(0, 0);
     }
-  }, [hash, rutaColeccion, directorio, enAplicaciones]);
+  }, [hash, rutaColeccion, directorio, enAplicaciones, rutaAplicacion]);
 
   useEffect(() => seguirSistema(cambiar), []);
 
@@ -768,10 +883,10 @@ function WebBiblioteca() {
       window.dispatchEvent(new Event('biblioteca-preparada'));
     };
     if (fase === 'cargando') return;
-    if (enAplicaciones || comprobado) return avisarLista();
+    if (enAplicaciones || rutaAplicacion || comprobado) return avisarLista();
     const plazo = window.setTimeout(avisarLista, 900);
     return () => window.clearTimeout(plazo);
-  }, [fase, comprobado, enAplicaciones]);
+  }, [fase, comprobado, enAplicaciones, rutaAplicacion]);
 
   function navegarPorEnlace(evento) {
     if (evento.defaultPrevented || evento.button !== 0 ||
@@ -781,7 +896,7 @@ function WebBiblioteca() {
     const destino = enlace.hash;
     const volver = enlace.classList.contains('volver');
     if (!volver && destino !== '#colecciones' && destino !== aplicacionesHref &&
-      !destino.startsWith('#coleccion=') && !destino.startsWith('#libro=')) return;
+      !destino.startsWith('#coleccion=') && !destino.startsWith('#libro=') && !destino.startsWith('#aplicacion=')) return;
     evento.preventDefault();
     if (regresando.current || destino === location.hash) return;
 
@@ -830,13 +945,14 @@ function WebBiblioteca() {
         document.getElementById('contenido')?.focus();
       }}>Ir al contenido</a>
       <Cabecera sesion={sesion} entrando={entrando} salir={salir} noche={noche} cambiarTema={cambiarTema}
-        enAplicaciones={enAplicaciones} />
+        enAplicaciones={enAplicaciones || rutaAplicacion} />
       <main id="contenido" className="ancho" tabIndex={-1} onClick={navegarPorEnlace}>
         {mensaje && <p className="aviso" role="status">{mensaje}</p>}
-        <Inicio libros={libros} fase={fase} colecciones={colecciones}
-          oculto={Boolean(libro || rutaColeccion || directorio || enAplicaciones)} />
+        <Inicio libros={libros} fase={fase} colecciones={colecciones} aplicaciones={aplicaciones} faseAplicaciones={faseAplicaciones}
+          oculto={Boolean(libro || rutaColeccion || directorio || enAplicaciones || rutaAplicacion)} />
         {directorio && <DirectorioColecciones colecciones={colecciones} fase={fase} />}
-        {enAplicaciones && <PaginaAplicaciones aplicaciones={aplicaciones} fase={origen === 'familias' ? 'error' : fase} />}
+        {enAplicaciones && <PaginaAplicaciones aplicaciones={aplicaciones} fase={faseAplicaciones} />}
+        {rutaAplicacion && <FichaAplicacion aplicacion={aplicacion} fase={faseAplicaciones} desdePortada={aplicacionDesdePortada} />}
         {(rutaColeccion || coleccionDeFicha) && <PaginaColeccion key={claveColeccion}
           coleccion={coleccion} fase={fase} oculta={!rutaColeccion} />}
         {libro && <Ficha key={libro.id} libro={libro} coleccion={coleccionDeFicha} sesion={sesion} entrando={entrando}

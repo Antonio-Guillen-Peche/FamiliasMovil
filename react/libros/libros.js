@@ -10,7 +10,7 @@ const ORIGEN_WEB = 'biblioteca.web.1.acceso';
 const VOLVER_LIBRO = 'biblioteca.web.1.libro';
 const paseValido = /^[a-f0-9]{64}$/;
 const esRutaDeBiblioteca = (hash) => hash === '#colecciones' || hash === '#aplicaciones' ||
-  hash?.startsWith('#coleccion=') || hash?.startsWith('#libro=');
+  hash?.startsWith('#coleccion=') || hash?.startsWith('#libro=') || hash?.startsWith('#aplicacion=');
 export const alfabeto = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 
 export const album = new Portadas();
@@ -187,7 +187,9 @@ function ponerCatalogo(obras, origen, fase) {
       const ficha = obra?.aplicacion;
       const enlace = enlaceDeAplicacion(ficha?.enlace);
       if (!enlace || typeof ficha.id !== 'string' || typeof ficha.titulo !== 'string') continue;
-      aplicaciones.push({ ...ficha, enlace, clavePublica: ficha.portada || '' });
+      const { id, titulo, descripcion = '', tema = '', icono, portada } = ficha;
+      aplicaciones.push({ id, titulo, descripcion, tema: temaDe({ titulo, descripcion, tema }),
+        enlace, icono, clavePublica: portada || '' });
     }
   }
   const nuevaFirma = JSON.stringify([origen, libros, aplicaciones]);

@@ -8,10 +8,10 @@ const libro = {
 };
 const app = {
   id: 'app-de-prueba', tipo: 'app', titulo: 'Aplicación de prueba', visible: true,
-  enlace: 'https://example.org/app/', imagen: 'icono-app', icono: 'misal',
+  enlace: 'https://example.org/app/', imagen: 'icono-app', icono: 'misal', tema: 'Liturgia',
 };
 
-test('solo las aplicaciones elegidas para la web se añaden al catálogo público', () => {
+test('el catálogo público incluye el tema solo de las aplicaciones publicadas en la web', () => {
   const soloFamilias = { ...app, id: 'solo-familias', imagen: 'icono-privado' };
   const oculta = { ...app, id: 'oculta', visible: false, publica: true, imagen: 'icono-oculto' };
   const enlaceInvalido = { ...app, id: 'invalida', publica: true, enlace: 'javascript:alert(1)' };
@@ -23,7 +23,7 @@ test('solo las aplicaciones elegidas para la web se añaden al catálogo públic
 
   assert.deepEqual(librosParaElLectorAnterior, JSON.parse(proyectarBiblioteca({ obras: [libro] }, 7).txt));
   assert.deepEqual(fichas[1].aplicacion, {
-    id: app.id, titulo: app.titulo, descripcion: '', enlace: app.enlace, icono: app.icono, portada: app.imagen,
+    id: app.id, titulo: app.titulo, descripcion: '', tema: app.tema, enlace: app.enlace, icono: app.icono, portada: app.imagen,
   });
   assert.equal(fichas.length, 2);
   assert.equal(publico.portadas, 'cubierta-libro,icono-app');
@@ -41,9 +41,9 @@ test('retirar la publicación quita la ficha y su imagen en la misma proyección
   assert.equal(conAplicacion.portadas, 'cubierta-libro');
 });
 
-test('el panel recupera la proyección de las aplicaciones si una versión previa guardó solo los libros', async () => {
+test('el panel recupera el tema de una aplicación ya publicada aunque la revisión coincida', async () => {
   const privado = { rev: 9, txt: JSON.stringify({ obras: [libro, { ...app, publica: true }] }) };
-  let publico = proyectarBiblioteca({ obras: [libro] }, privado.rev);
+  let publico = proyectarBiblioteca({ obras: [libro, { ...app, tema: undefined, publica: true }] }, privado.rev);
   let escrituras = 0;
   const documento = (_db, coleccion) => coleccion;
   const transaccion = (_db, operar) => operar({
@@ -56,7 +56,7 @@ test('el panel recupera la proyección de las aplicaciones si una versión previ
   });
 
   await conciliarBiblioteca(null, documento, transaccion);
-  assert.equal(JSON.parse(publico.txt)[1].aplicacion.id, app.id);
+  assert.equal(JSON.parse(publico.txt)[1].aplicacion.tema, app.tema);
   await conciliarBiblioteca(null, documento, transaccion);
   assert.equal(escrituras, 1);
 });

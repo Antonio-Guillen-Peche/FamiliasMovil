@@ -12,6 +12,10 @@ export function enlaceDeAplicacion(enlace) {
   }
 }
 
+export function aplicacionPublicada(ficha) {
+  return ficha?.tipo === 'app' && ficha.visible === true && ficha.publica === true;
+}
+
 export function proyectarBiblioteca({ obras }, rev) {
   if (!Array.isArray(obras) || !Number.isSafeInteger(rev) || rev < 0) {
     throw new Error('El catálogo de Biblioteca no es válido.');
@@ -39,13 +43,14 @@ export function proyectarBiblioteca({ obras }, rev) {
   }));
   const aplicaciones = [];
   for (const ficha of publicadas) {
-    if (ficha.tipo !== 'app' || ficha.publica !== true) continue;
+    if (!aplicacionPublicada(ficha)) continue;
     const enlace = enlaceDeAplicacion(ficha.enlace);
     if (!enlace) continue;
     aplicaciones.push({
       id: ficha.id,
       titulo: ficha.titulo,
       descripcion: typeof ficha.descripcion === 'string' ? ficha.descripcion : '',
+      tema: typeof ficha.tema === 'string' ? ficha.tema : '',
       enlace,
       icono: typeof ficha.icono === 'string' && claveValida.test(ficha.icono) ? ficha.icono : '',
       portada: portadaDe(ficha),
